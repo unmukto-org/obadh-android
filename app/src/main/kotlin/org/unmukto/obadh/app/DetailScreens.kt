@@ -129,6 +129,11 @@ fun AboutScreen(onBack: () -> Unit) {
                 "(https://huggingface.co/datasets/ai4bharat/Aksharantar; ben, CC BY 4.0 manual data, CC0 mined data; " +
                 "rows sourced from Dakshina excluded) and BanglaTLit (MIT, Copyright (c) 2024 Aplycaebous). " +
                 "Changes: word pairs aligned and counted into a graphone model." +
+                "\n\nNext-word model training data (MIT, CC BY 4.0, CC BY 2.0 FR)\n\n" +
+                "The next-word model was built by Obadh (https://github.com/nsssayom/obadh_engine/tree/main/data) " +
+                "from Bangla text that includes BanglaTLit (MIT, Copyright (c) 2024 Aplycaebous), Tatoeba sentences " +
+                "(CC BY 2.0 FR, Tatoeba contributors) and Bengali YouTube drama comments (CC BY 4.0, Salim Sazzed). " +
+                "Changes: sentences tokenized and counted into an n-gram model." +
                 "\n\nSuggestion safety list (MIT, Apache-2.0, CC BY 4.0, CC0 1.0)\n\n" +
                 "Words never offered as suggestions, built into the engine " +
                 "(https://github.com/nsssayom/obadh_engine/tree/main/data/safety). Derived in part from the " +
@@ -140,7 +145,8 @@ fun AboutScreen(onBack: () -> Unit) {
                 "\n\nBanglaTLit (MIT)\n\n" + license("banglatlit.txt") +
                 "\n\nBengali Hate Speech Dataset (MIT)\n\n" + license("bengali-hate-speech.txt") +
                 "\n\nVulgar Lexicon of Chittagonian Dialect of Bangla (Apache-2.0)\n\n" + license("apache-2.0.txt") +
-                "\n\nCreative Commons Attribution 4.0 International (Aksharantar, deshi-slang, ToxLex_bn)\n\n" + license("cc-by-4.0.txt") +
+                "\n\nCreative Commons Attribution 4.0 International (Aksharantar, Bengali YouTube drama comments, deshi-slang, ToxLex_bn)\n\n" + license("cc-by-4.0.txt") +
+                "\n\nCreative Commons Attribution 2.0 France (Tatoeba)\n\n" + license("cc-by-2.0-fr.txt") +
                 "\n\nCC0 1.0 Universal (Aksharantar mined data, Bengali Abusive Language Based on Feminism)\n\n" + license("cc0-1.0.txt")
         }
         AlertDialog(onDismissRequest = { engineLicenses = false }, title = { Text("Engine licenses") },
