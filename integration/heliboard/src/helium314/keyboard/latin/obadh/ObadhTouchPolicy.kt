@@ -25,4 +25,11 @@ object ObadhTouchPolicy {
         value >= end && value < end + slop -> end - 1
         else -> value
     }
+
+    /**
+     * Lifting from the space bar or backspace after a slide: when the slide never switched the
+     * language, moved the cursor or selected text, the press is still a tap and types its key.
+     */
+    @JvmStatic
+    fun slideLiftTypesKey(slideActed: Boolean): Boolean = !slideActed
 }

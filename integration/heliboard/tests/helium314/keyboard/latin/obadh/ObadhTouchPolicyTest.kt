@@ -38,4 +38,9 @@ class ObadhTouchPolicyTest {
         // A keyboard with no keys has nothing to snap to.
         assertEquals(5, ObadhTouchPolicy.snapToKeys(5, Int.MAX_VALUE, Int.MIN_VALUE, side, 1080))
     }
+
+    @Test fun aSlideThatDidNothingIsStillATap() {
+        assertEquals(true, ObadhTouchPolicy.slideLiftTypesKey(slideActed = false))
+        assertEquals(false, ObadhTouchPolicy.slideLiftTypesKey(slideActed = true))
+    }
 }

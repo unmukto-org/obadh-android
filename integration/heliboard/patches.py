@@ -792,6 +792,25 @@ def apply(main, replace):
         '            mCurrentInputView.setKeyboardTopPadding(newKeyboard.mTopPadding);',
         '            mCurrentInputView.setKeyboardTopPadding(0); // Obadh: the top padding types the top row')
 
+    # A press on the space bar that drifted sideways but never reached the language slide typed
+    # nothing: the space was lost and two words merged. A slide that did nothing is still a tap.
+    replace(tracker, '    private boolean mKeySwipeAllowed = false;\n',
+        '    private boolean mKeySwipeAllowed = false;\n'
+        '    // Whether this press\'s slide switched the language, moved the cursor or selected text.\n'
+        '    private boolean mObadhSlideActed = false;\n')
+    replace(tracker, '            mStartX = x;\n            mStartY = y;\n',
+        '            mStartX = x;\n            mStartY = y;\n            mObadhSlideActed = false;\n')
+    replace(tracker, '                if (sListener.onVerticalSpaceSwipe(stepsY)) {\n',
+        '                if (sListener.onVerticalSpaceSwipe(stepsY)) {\n                    mObadhSlideActed = true;\n')
+    replace(tracker, '                if (sListener.onHorizontalSpaceSwipe(stepsX)) {\n',
+        '                if (sListener.onHorizontalSpaceSwipe(stepsX)) {\n                    mObadhSlideActed = true;\n')
+    replace(tracker, '                sListener.onMoveDeletePointer(steps);\n',
+        '                sListener.onMoveDeletePointer(steps);\n                mObadhSlideActed = true;\n')
+    replace(tracker,
+        '                sListener.onEndSpaceSwipe();\n                return;\n',
+        '                sListener.onEndSpaceSwipe();\n'
+        '                if (!' + policy + '.slideLiftTypesKey(mObadhSlideActed)) return;\n')
+
     # With Bangla selected the QWERTY number row, and the hints on the top letter row, show Bangla
     # digits. The latin digit stays on a long press (the number row keeps it as a popup).
     replace(main / 'assets/locale_key_texts/bn-BD.txt', '[popup_keys]\n',
