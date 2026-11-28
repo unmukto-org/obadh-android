@@ -112,12 +112,13 @@ engine-side change.
 ## Engine version bumps
 
 1. Branch.
-2. Bump `obadh_engine` in `rust/obadh-jni/Cargo.toml`. Until 0.10.0 is published it is a
-   path dependency on `../obadh_engine` (engine main), marked TEMPORARY; switch it back
-   to `version = "=0.10.0"` once the crate is on crates.io.
+2. Bump the exact `obadh_engine = { version = "=x.y.z" }` pin in
+   `rust/obadh-jni/Cargo.toml` to a release published on crates.io, so CI resolves it
+   from the registry.
 3. Update the loanword release commit/checksum and the `translit.bin` checksum in
    `scripts/sync-models.sh` and ensure
-   obadh-ios has matching remaining artifacts, then `./scripts/bootstrap.sh`.
+   obadh-ios has matching remaining artifacts (the n-gram, `bn.fst` and emoji files are
+   copied unpinned; the emulator suite pins their fingerprints), then `./scripts/bootstrap.sh`.
    Bump app version/code so installed apps extract the updated models.
 4. `./gradlew :app:testDebugUnitTest`, then install and check **About**
    shows the new engine version through its C ABI. Verify a new loanword in a real editor.
@@ -197,6 +198,10 @@ Two GitHub Actions workflows live in `.github/workflows/`.
   and `unmukto-org/obadh-ios` (the models), syncs the models, builds the native library for
   the shipped ARM64 ABI, runs the unit tests and builds the debug APK, which it uploads as an
   artifact (14 days).
+  The engine comes from crates.io through the exact pin; the models, including the
+  checksum-pinned `translit.bin` and the V4 n-gram, come from obadh-ios `main`, so a
+  model change has to land there first. Without a verified `translit.bin` CI still
+  passes but builds an APK without the learned channel.
 - **`release.yml`** runs when a tag `v*` is pushed. It refuses a tag that does not match
   `versionName` in `app/build.gradle.kts` or that has no matching section in
   [CHANGELOG.md](../CHANGELOG.md) (that section becomes the release notes), runs the tests,
@@ -242,11 +247,13 @@ that both native libraries are present for every shipped ABI. Local release test
 `./gradlew --max-workers=4 :app:assembleRelease -PdebugSign`. The optional swipe binary
 is downloaded only on user request and is not included in the release APK.
 
-Engine 0.10 (app 0.3.0, measured 28 November) adds the learned transliteration
-model: the optimized release APK grows from 24.27 to 26.69 MB (+2.41 MB decimal).
-`translit.bin` is 3.62 MB raw and 2.29 MB deflated, the JNI library grows by 97 KB
-and the license texts by about 40 KB. The Play bundle grows from 26.51 to 28.83 MB,
-and installed apps gain 3.6 MB more in `filesDir/models`.
+Engine 0.10 (app 0.3.0, measured 28 November) grows the optimized release APK from
+24.27 to 33.43 MB (+9.16 MB decimal) and the Play bundle from 26.51 to 35.58 MB.
+The V4 next-word n-gram is 32.62 MB raw and 17.64 MB deflated, against 29.49 and
+10.62 MB before (+7.02 MB): its smoothed probabilities compress less well. The
+learned transliteration model `translit.bin` is 3.62 MB raw and 2.29 MB deflated,
+the JNI library grows by about 120 KB and the license texts by about 57 KB.
+Installed apps gain 6.8 MB more in `filesDir/models`.
 
 The combined optimized ARM64 APK measured on 9 October is about **22 MiB**
 (23.1 MB decimal). The app and native module pin the same existing NDK 27; this
