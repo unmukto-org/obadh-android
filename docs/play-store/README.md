@@ -217,8 +217,8 @@ For Play specifically:
 - `rust/obadh-jni/Cargo.toml` pin, `scripts/sync-models.sh` loanword commit and
   checksum, and the derived Bangla glide asset (`app/src/main/assets/ObadhGesture`,
   checked by `scripts/check-bangla-gesture.py`) move together.
-- `scripts/test-native-keyboard.py` asserts C ABI **v2** and labels its loanword cases
-  "engine 0.9.5"; update both if the ABI or the loanword list changes.
+- `scripts/test-native-keyboard.py` asserts C ABI **v3** and pins the three model
+  fingerprints to the iOS values; update them if the ABI or an artifact changes.
 - Bump `versionCode` (Play rejects a reused one, and installed apps only re-extract
   models when it changes) and `versionName`.
 - Rebuild the bundle and repeat the 16 KB checks above; `build-rust-android.sh` already

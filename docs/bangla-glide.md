@@ -27,7 +27,7 @@ as words ending in letters. Tap → glide and glide → tap transitions both pre
 word boundaries, including across language changes.
 
 Tap transliteration, correction, personal learning, prediction and field policy
-remain in Obadh's existing engine C ABI v2. The adapter returns no tap candidates.
+remain in Obadh's engine C ABI. The adapter returns no tap candidates.
 Gesture commits use the existing editor and learning path. The main model is
 read-only; incognito does not create another personal dictionary. Password,
 numeric and phone fields stay literal. Smart email/URL fields suppress Bangla

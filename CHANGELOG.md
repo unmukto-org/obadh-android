@@ -4,6 +4,29 @@ All notable changes. Dates are 2026-10-07 unless stated. A release is an
 annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 ([docs/build-and-release.md](docs/build-and-release.md#releasing)).
 
+## v0.3.0 (unreleased)
+
+- Upgraded the engine to 0.10.0 through C ABI v3, built against engine main until
+  0.10.0 is published. Bangla suggestions gain its learned transliteration model
+  (`translit.bin`, 3.6 MB): on the engine's open benchmark, top-3 suggestion accuracy
+  rises from 67.6 to 95.1% on human-typed Wikipedia sentences and from 59.4 to 93.0%
+  on casual social media text.
+- Auto-correction applies the learned channel at confidence 900, or below it through
+  the existing rare-baseline frequency rule, so `valo`, `plz`, `jonno` and `bondu`
+  become ভালো, প্লিজ, জন্য and বন্ধু at space while common words such as `amar` and
+  `tumi` are left alone. Deliberate Obadh spellings (`TrYak`, `kSh`) never reach it.
+- The engine never offers slurs and vulgar words as suggestions.
+- Bangla auto-correction is now on by default; a stored choice is kept.
+- Backspace right after a correction or an exact loanword puts back what you typed,
+  and Obadh keeps that spelling from auto-correction from then on.
+- About › Obadh Engine credits the transliteration model's training data
+  (Aksharantar, BanglaTLit) and the suggestion safety list's sources, with their
+  license texts.
+- The emulator suite pins the three model fingerprints to the iOS values and runs the
+  iOS real-data correction cases.
+- The release APK grows by 2.4 MB (24.3 to 26.7 MB), almost all of it the deflated
+  transliteration model; installed apps use 3.6 MB more once it is extracted.
+
 ## Unreleased
 
 - Target Android 16 (API 36), which Google Play requires for new apps and updates.

@@ -74,7 +74,10 @@ Copies the autocorrect FSTs, the autosuggest n-gram and the three emoji
 artifacts from obadh-ios into `app/src/main/assets/ObadhModels` (git-ignored), so
 both platforms ship byte-identical data. The engine 0.9.5 loanword FST is additionally
 pinned by release commit and SHA-256 in `sync-models.sh`; an older iOS artifact is
-replaced with the verified 93 KB engine release artifact. At runtime the first launch copies them
+replaced with the verified 93 KB engine release artifact. The engine 0.10 learned
+transliteration model (`autocorrect/translit.bin`, 3.6 MB) is pinned by SHA-256 too.
+It is optional: without a verified copy the script warns, the APK leaves it out and
+the keyboard keeps the rule-based correction channels. At runtime the first launch copies them
 to `filesDir/models` (versioned by app version and code) because the engine opens
 paths and APK assets are not files. The APK **deflates** them (about 24 MB
 smaller than storing them raw), and the copy decompresses as it goes: about
@@ -109,8 +112,11 @@ engine-side change.
 ## Engine version bumps
 
 1. Branch.
-2. Bump `obadh_engine` in `rust/obadh-jni/Cargo.toml`.
-3. Update the loanword release commit/checksum in `scripts/sync-models.sh` and ensure
+2. Bump `obadh_engine` in `rust/obadh-jni/Cargo.toml`. Until 0.10.0 is published it is a
+   path dependency on `../obadh_engine` (engine main), marked TEMPORARY; switch it back
+   to `version = "=0.10.0"` once the crate is on crates.io.
+3. Update the loanword release commit/checksum and the `translit.bin` checksum in
+   `scripts/sync-models.sh` and ensure
    obadh-ios has matching remaining artifacts, then `./scripts/bootstrap.sh`.
    Bump app version/code so installed apps extract the updated models.
 4. `./gradlew :app:testDebugUnitTest`, then install and check **About**
@@ -235,6 +241,12 @@ builds the upstream Latin native library. The current combined APK is ARM64 only
 that both native libraries are present for every shipped ABI. Local release testing:
 `./gradlew --max-workers=4 :app:assembleRelease -PdebugSign`. The optional swipe binary
 is downloaded only on user request and is not included in the release APK.
+
+Engine 0.10 (app 0.3.0, measured 28 November) adds the learned transliteration
+model: the optimized release APK grows from 24.27 to 26.69 MB (+2.41 MB decimal).
+`translit.bin` is 3.62 MB raw and 2.29 MB deflated, the JNI library grows by 97 KB
+and the license texts by about 40 KB. The Play bundle grows from 26.51 to 28.83 MB,
+and installed apps gain 3.6 MB more in `filesDir/models`.
 
 The combined optimized ARM64 APK measured on 9 October is about **22 MiB**
 (23.1 MB decimal). The app and native module pin the same existing NDK 27; this

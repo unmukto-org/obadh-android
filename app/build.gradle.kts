@@ -68,8 +68,8 @@ android {
         applicationId = "org.unmukto.obadh"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.2.5"
+        versionCode = 8
+        versionName = "0.3.0"
         // Provenance shown in About: lets you tell what is actually installed.
         buildConfigField("String", "GIT_REVISION", "\"${gitRevision()}\"")
         buildConfigField("String", "BUILD_TIME", "\"${buildTimeUtc()}\"")

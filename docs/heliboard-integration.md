@@ -14,7 +14,7 @@ Obadh Engine retains its MIT license. Source notices remain intact.
 | --- | --- |
 | Native editor transactions, composing regions, selection, gestures, toolbar and layouts | `:keyboard`, the pinned Android foundation |
 | English spelling, correction and learning | Native US dictionary and personalization |
-| Bangla transliteration | `ObadhCombiner` → shared JNI → Obadh Engine C ABI 2 |
+| Bangla transliteration | `ObadhCombiner` → shared JNI → Obadh Engine C ABI 3 |
 | Bangla corrections, loanwords, prediction and personal learning | `NativeObadhFeatures` → shared C ABI bridge |
 | Correction acceptance policy | Existing `KeyboardComposer` and `AutoInsertGate` |
 | Bilingual emoji search, inline candidates and per-emoji variants | Obadh artifacts through the extension seam; native panel and recents |
@@ -34,7 +34,9 @@ fragment and preserve surrounding text. Return actions commit the current word
 before submitting. Double-space full stops accept Bangla combining marks and use
 native locale punctuation, including reversal by backspace.
 
-Bangla ordinary correction is opt-in and follows the calibrated acceptance gate.
+Bangla ordinary correction is on by default and follows the calibrated acceptance
+gate, including the engine's learned transliteration channel. Backspace right after
+a correction reuses the native revert path and keeps the restored spelling.
 Exact English loanwords commit their Bangla match independently of English
 correction and the ordinary Bangla toggle. The literal spelling remains selectable
 in the strip; manual spellings are protected from ordinary auto-insert. English
@@ -173,7 +175,7 @@ avoid editing generated source or replacing English dictionary logic.
 
 The debug-only probe drives a real framework EditText and the actual IME, including
 1 ms event scheduling for fast-boundary races. `scripts/test-native-keyboard.py`
-checks both languages, composition/deletion, loanwords, opt-in correction,
+checks both languages, composition/deletion, loanwords, default-on correction and its backspace undo,
 prediction, shortcut/pair switches, literal fields, emoji selection/search,
 double-space punctuation, cursor edits, return actions and language changes.
 Unit coverage includes six combiner checks and the real Obadh artifacts. Swipe
