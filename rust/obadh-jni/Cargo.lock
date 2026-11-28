@@ -164,6 +164,8 @@ dependencies = [
 [[package]]
 name = "obadh_engine"
 version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "911e18400b375e3d966f50b2e2e73727a0c5081c0d5efae0218071e8c24df5f3"
 dependencies = [
  "fst",
  "memmap2",
