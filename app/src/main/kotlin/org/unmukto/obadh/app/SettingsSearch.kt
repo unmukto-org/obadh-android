@@ -52,7 +52,7 @@ internal object SettingsIndex {
         entry("Swipe to switch language", "Swipe the space bar for Bangla or English", AppScreen.Languages, keywords = "space bar"),
 
         // Corrections & suggestions
-        entry("Auto-correction", "Replace likely typos when you press space", AppScreen.Correction, "Bangla", "autocorrect bangla"),
+        entry("Auto-correction", "Insert the word you most likely meant when you press space", AppScreen.Correction, "Bangla", "autocorrect bangla"),
         entry("Auto-correction", "Correct English spelling when you press space", AppScreen.Correction, "English", "autocorrect english"),
         entry("Spelling suggestions", "Show suggestions from the built-in English dictionary", AppScreen.Correction, "English", "dictionary"),
         entry("Auto-capitalization", "Capitalize the first word of a sentence", AppScreen.Correction, "English", "capital uppercase"),

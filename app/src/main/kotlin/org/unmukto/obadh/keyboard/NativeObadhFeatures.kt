@@ -52,7 +52,7 @@ object NativeObadhFeatures : ObadhExtension {
     }
 
     private data class Options(
-        val autoInsert: Boolean = false, val pairs: Boolean = true,
+        val autoInsert: Boolean = KeyboardPreferences.AUTO_INSERT_DEFAULT, val pairs: Boolean = true,
         val shortcutsEnabled: Boolean = true, val smartFields: Boolean = true,
         val clipboardKeys: Boolean = true, val returnActions: Boolean = true,
         val volumeCursor: Boolean = false, val emojiBangla: Boolean = false,
@@ -64,7 +64,7 @@ object NativeObadhFeatures : ObadhExtension {
             val json = JSONArray(values.getString("obadh.shortcuts", "[]"))
             buildMap { for (i in 0 until json.length()) json.getJSONObject(i).let { put(it.getString("t"), it.getString("e")) } }
         }.getOrDefault(emptyMap())
-        options = Options(values.getBoolean("obadh.auto_insert"), values.getBoolean("obadh.pairs", true),
+        options = Options(values.getBoolean("obadh.auto_insert", KeyboardPreferences.AUTO_INSERT_DEFAULT), values.getBoolean("obadh.pairs", true),
             values.getBoolean("obadh.shortcuts_enabled", true), values.getBoolean("obadh.smart_fields", true),
             values.getBoolean("obadh.clipboard_keys", true), values.getBoolean("obadh.return_actions", true),
             values.getBoolean("obadh.volume_cursor"), values.getBoolean("obadh.emoji_bangla"), shortcuts,
@@ -204,6 +204,18 @@ object NativeObadhFeatures : ObadhExtension {
                 pendingSave = worker.schedule({ savePending = false; personal.save(engine) }, 1, TimeUnit.SECONDS)
             }
         }
+    }
+
+    override fun reverted(typed: String, committed: String, settings: SettingsValues) {
+        if (settings.mLocale.language != "bn" || literal(settings) || settings.mIncognitoModeEnabled || !settings.mUsePersonalizedDicts) return
+        // Emoticons and English are not Bangla spellings to keep.
+        if (typed.none { it in '\u0980'..'\u09ff' }) return
+        worker.execute { if (modelsReady) learned.protect(typed) }
+    }
+
+    /** Debug fixtures only: drop one kept spelling so a rerun starts clean. */
+    fun forgetProtectedForTests(word: String) {
+        worker.execute { if (::learned.isInitialized) learned.forget(word) }
     }
 
     override fun emojiSearch(query: String): List<String> {

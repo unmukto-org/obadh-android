@@ -19,9 +19,13 @@ class KeyboardPreferences(context: Context) {
         else if (prefs.getBoolean(KEY_HAPTICS, true)) Haptics.DEFAULT else Haptics.OFF
         set(v) = prefs.edit().putInt(KEY_HAPTIC_STRENGTH, v.coerceIn(0, 3)).apply()
 
-    /** Ordinary typo auto-insert is opt-in (exact loanwords are not governed by it). */
+    /**
+     * On unless the user turned it off: the learned channel made confident
+     * corrections safe enough to be the default, with backspace to undo. Exact
+     * loanwords are not governed by it.
+     */
     var autoInsertCorrections: Boolean
-        get() = prefs.getBoolean(KEY_AUTO_INSERT, false)
+        get() = prefs.getBoolean(KEY_AUTO_INSERT, AUTO_INSERT_DEFAULT)
         set(v) = prefs.edit().putBoolean(KEY_AUTO_INSERT, v).apply()
 
     private fun flag(key: String) = prefs.getBoolean(key, true)
@@ -112,16 +116,17 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_SETUP, false)
         set(v) = prefs.edit().putBoolean(KEY_SETUP, v).apply()
 
-    private companion object {
-        const val NAME = "obadh_prefs"
-        const val KEY_HAPTICS = "haptics"
-        const val KEY_HAPTIC_STRENGTH = "haptic_strength"
+    companion object {
+        private const val NAME = "obadh_prefs"
+        private const val KEY_HAPTICS = "haptics"
+        private const val KEY_HAPTIC_STRENGTH = "haptic_strength"
         const val KEY_AUTO_INSERT = "auto_insert"
-        const val KEY_SOUND = "key_sound"
-        const val KEY_CLIP = "clipboard_history"
-        const val KEY_ENGLISH = "english_mode"
-        const val KEY_SETUP = "setup_completed"
-        const val KEY_STEP = "onboarding_step"
-        const val KEY_EMOJI_BN = "emoji_search_bangla"
+        const val AUTO_INSERT_DEFAULT = true
+        private const val KEY_SOUND = "key_sound"
+        private const val KEY_CLIP = "clipboard_history"
+        private const val KEY_ENGLISH = "english_mode"
+        private const val KEY_SETUP = "setup_completed"
+        private const val KEY_STEP = "onboarding_step"
+        private const val KEY_EMOJI_BN = "emoji_search_bangla"
     }
 }

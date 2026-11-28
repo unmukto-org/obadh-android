@@ -44,7 +44,9 @@ object NativePreferences {
             putString(Settings.PREF_PINNED_TOOLBAR_KEYS, "EMOJI:true|CLIPBOARD:true")
             putBoolean(Settings.PREF_AUTO_SHOW_TOOLBAR, true)
             putBoolean(Settings.PREF_AUTO_HIDE_TOOLBAR, true)
-            putBoolean("obadh.auto_insert", flag("auto_insert", false))
+            putBoolean("obadh.auto_insert", flag(KeyboardPreferences.KEY_AUTO_INSERT, KeyboardPreferences.AUTO_INSERT_DEFAULT))
+            // Backspace right after a correction restores what was typed (Bangla and English).
+            putBoolean(Settings.PREF_BACKSPACE_REVERTS_AUTOCORRECT, true)
             putBoolean("obadh.pairs", flag("f_pairs"))
             putBoolean("obadh.shortcuts_enabled", flag("f_shortcuts"))
             putBoolean("obadh.smart_fields", flag("f_smart_fields"))

@@ -135,6 +135,15 @@ def apply(main, replace):
         '        if (obadh != null) obadh.committed(mWordComposer.getTypedWord(), chosenWord,\n'
         '            commitType == LastComposedWord.COMMIT_TYPE_MANUAL_PICK, settingsValues, ngramContext);\n'
         '        // Add the word to the user history dictionary\n        performAdditionToUserHistoryDictionary')
+    # Backspace right after a commit that changed the typed word reuses the native revert;
+    # Obadh only learns from it, keeping that spelling from future auto-insert.
+    replace(logic, '                final String lastComposedWord = mLastComposedWord.mTypedWord;\n'
+        '                revertCommit(inputTransaction);\n',
+        '                final String lastComposedWord = mLastComposedWord.mTypedWord;\n'
+        '                final String obadhRevertedWord = mLastComposedWord.mCommittedWord.toString();\n'
+        '                revertCommit(inputTransaction);\n'
+        '                final var obadhRevert = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();\n'
+        '                if (obadhRevert != null) obadhRevert.reverted(lastComposedWord, obadhRevertedWord, inputTransaction.getSettingsValues());\n')
     replace(logic, '            if (settingsValues.mAutoCorrectEnabled && ! isInlineEmojiSearchAction()) {',
         '            if ((settingsValues.mAutoCorrectEnabled || !mWordComposer.getObadhRoman().isEmpty()) && ! isInlineEmojiSearchAction()) {')
     replace(logic, '        var suggestions = mEmojiDictionaryFacilitator.getSuggestions(StringUtilsKt.splitOnWhitespace(input));',

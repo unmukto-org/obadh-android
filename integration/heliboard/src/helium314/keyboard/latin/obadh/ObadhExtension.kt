@@ -18,6 +18,8 @@ interface ObadhExtension {
     fun preferredEmoji(emoji: String): String? = null
     fun emojiVariants(emoji: String): List<String> = emptyList()
     fun committed(typed: String, chosen: String, manual: Boolean, settings: SettingsValues, context: NgramContext)
+    /** Backspace right after a commit put [typed] back in place of [committed]. */
+    fun reverted(typed: String, committed: String, settings: SettingsValues) {}
     fun inputViewStarted() {}
     fun startInput()
     fun shortcut(trigger: String, settings: SettingsValues): String?
