@@ -169,6 +169,36 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     android.util.Log.i("ObadhPersonalizationProbe", result.toString())
                 }, "Obadh isolated ABI test").start()
             }
+            "legacy_snapshot_probe" -> {
+                // A personal snapshot exported through the C ABI on the pre-0.10 c64 n-gram
+                // (fingerprint 12903309268127864731): আমি গেলাম followed by সমুদ্রে (in the
+                // old vocab), আছো (added by the V4 vocab) and ঝুমঝুমি (in neither), three times each.
+                Thread({
+                    val result = runCatching {
+                        val legacy = context.assets.open("personal-autosuggest-pre-0.10.bin").use { it.readBytes() }
+                        org.unmukto.obadh.engine.ObadhBridgeClient().use { client ->
+                            client.configureModels(org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(context))
+                            check(client.importPersonalAutosuggestSnapshot(legacy)) { "Legacy snapshot rejected" }
+                            client.clearAutosuggestSession()
+                            check(client.commitAutosuggestToken("আমি") && client.commitAutosuggestToken("গেলাম"))
+                            val learned = listOf("সমুদ্রে", "আছো", "ঝুমঝুমি")
+                            val suggestions = client.autosuggestSessionSuggestions(8)
+                            check(suggestions.containsAll(learned)) { "Learned words missing: $suggestions" }
+                            val exported = client.exportPersonalAutosuggestSnapshot()!!
+                            // The vocab fingerprint (bytes 28..32) is re-stamped with the current model's.
+                            check(!exported.copyOfRange(28, 32).contentEquals(legacy.copyOfRange(28, 32))) { "Not re-stamped" }
+                            client.clearPersonalAutosuggest()
+                            check(client.importPersonalAutosuggestSnapshot(exported)) { "Re-exported snapshot rejected" }
+                            val foreign = legacy.copyOf().also { byteArrayOf(0x78, 0x56, 0x34, 0x12).copyInto(it, 28) }
+                            client.clearPersonalAutosuggest()
+                            check(!client.importPersonalAutosuggestSnapshot(foreign)) { "Foreign snapshot accepted" }
+                            org.json.JSONObject().put("legacy_imported", true).put("learned", org.json.JSONArray(learned))
+                                .put("restamped", true).put("foreign_rejected", true)
+                        }
+                    }.getOrElse { org.json.JSONObject().put("error", it.toString()) }
+                    android.util.Log.i("ObadhLegacySnapshotProbe", result.toString())
+                }, "Obadh legacy snapshot check").start()
+            }
             "language" -> {
                 val locale = intent.getStringExtra("language") ?: "bn"
                 SubtypeSettings.getEnabledSubtypes().firstOrNull { it.languageTag.startsWith(locale) || it.locale.startsWith(locale) }

@@ -39,11 +39,12 @@ its start and end, so it can be rerun on the same AVD. Its personal-prediction f
 still stays until Privacy → Delete learned words. Do not run automation on a personal
 device.
 
-The 79 checks start with the installed engine itself: engine version, C ABI v3, the
+The 80 checks start with the installed engine itself: engine version, C ABI v3, the
 three model fingerprints pinned to the iOS values, and the iOS real-data correction
 cases through the probe (the learned channel corrects `valo`, `plz`, `jonno`, `bondu`,
 `banhla` and `manus`; it never overrides `amar`, `tumi`, `kemon`, `bangla`, `korchi`
-or `ami`; `TrYak`, `kSh`, `praNer`, `12` and `,` never reach it). In the editor they
+or `ami`; `TrYak`, `kSh`, `praNer`, `12` and `,` never reach it), then a personal
+snapshot saved on the pre-0.10 n-gram imports (below). In the editor they
 type the same words at space and check that backspace right after `valo ` restores
 ভাল, which is then kept. They also cover both languages, fast boundaries, correction policy, next-word
 prediction, personal OOV words in the actual strip, incognito/learning-off queries,
@@ -153,6 +154,13 @@ The debug `personalization_probe` command creates isolated C ABI handles, trains
 synthetic OOV word and checks learned predictions, model-only incognito results,
 editor-context mismatch, learning-context reset, snapshot preservation and deletion. It frees its handles
 and does not change the user's personal dictionary.
+
+The `legacy_snapshot_probe` command, run by the emulator suite, imports
+`app/src/debug/assets/personal-autosuggest-pre-0.10.bin` into an isolated handle. That
+snapshot was exported through the engine 0.10.0 C ABI on the pre-0.10 n-gram (fingerprint
+12903309268127864731) after learning সমুদ্রে, আছো and ঝুমঝুমি after আমি গেলাম. The
+check passes when all three surface after আমি গেলাম, the re-export carries the new
+fingerprint and still imports, and a foreign fingerprint is rejected.
 
 ## What is not covered
 

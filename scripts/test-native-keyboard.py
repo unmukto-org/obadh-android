@@ -94,7 +94,7 @@ def run():
             # The same artifacts iOS pins (ObadhEngineIntegrationTests): a bump that swaps data fails here.
             pinned = {'translit_fingerprint': '6498383844262343590',
                       'autocorrect_fingerprint': '16395964778339222933',
-                      'autosuggest_fingerprint': '12903309268127864731'}
+                      'autosuggest_fingerprint': '10748285845343771082'}
             for key, value in pinned.items():
                 assert result.get(key) == value, (key, result.get(key))
             print('PASS model fingerprints match the iOS pins, learned model loaded', flush=True)
@@ -112,6 +112,19 @@ def run():
             print('PASS deliberate spellings never reach the learned channel', ', '.join(result['deliberate']), flush=True)
             break
         assert time.monotonic() < deadline, 'Engine release probe timed out'
+        time.sleep(.25)
+    # Personal next-word data saved on the model before engine 0.10 must survive the update.
+    adb('logcat', '-c')
+    command('legacy_snapshot_probe')
+    deadline = time.monotonic() + 30
+    while True:
+        lines = adb('logcat', '-d', '-v', 'raw', '-s', 'ObadhLegacySnapshotProbe:I', '*:S').splitlines()
+        result = next((json.loads(line) for line in reversed(lines) if line.startswith('{')), None)
+        if result is not None:
+            assert result.get('legacy_imported') and result.get('restamped') and result.get('foreign_rejected'), result
+            print('PASS pre-0.10 personal snapshot imports, keeps', ', '.join(result['learned']), 'and is re-stamped', flush=True)
+            break
+        assert time.monotonic() < deadline, 'Legacy snapshot probe timed out'
         time.sleep(.25)
     # Spellings kept by an earlier run would mask the correction checks.
     for kept in ('মানুস', 'ভাল'):

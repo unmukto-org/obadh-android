@@ -96,8 +96,10 @@ After a word commits, the ribbon offers next-word candidates from the bundled
 n-gram model merged with a personal overlay of learned words. Learning is
 engine-side and bounded. The client persists the exported snapshot in
 `filesDir/personal-autosuggest.bin` and the engine validates its fingerprint on
-import, so a snapshot from a different artifact generation is dropped, never
-merged. Kept spellings are stored by `LearnedWordStore` (bounded, local).
+import, so a snapshot from an unrelated artifact is dropped, never merged. Engine
+0.10's V4 n-gram (32.6 MB, fingerprint 10748285845343771082) extends the previous
+vocabulary and lists it as a legacy prefix, so snapshots saved before the update
+still import and the next export carries the new fingerprint. Kept spellings are stored by `LearnedWordStore` (bounded, local).
 
 The settings screen's **Privacy › Clear Learned Words** removes the snapshot and
 the kept words. A running keyboard process may still hold the in-memory overlay
