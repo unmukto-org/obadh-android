@@ -121,9 +121,27 @@ fun AboutScreen(onBack: () -> Unit) {
     }
     if (engineLicenses) {
         val notices = remember(context) {
-            "Obadh Engine (MIT)\n\n" + context.assets.open("licenses/obadh-engine.txt").bufferedReader().use { it.readText() } +
-                "\n\nEmoticon mappings: wooorm/emoticon 4.1.0 (MIT)\n\n" +
-                context.assets.open("licenses/emoticons.txt").bufferedReader().use { it.readText() }
+            fun license(name: String) = context.assets.open("licenses/$name").bufferedReader().use { it.readText() }
+            "Obadh Engine (MIT)\n\n" + license("obadh-engine.txt") +
+                "\n\nEmoticon mappings: wooorm/emoticon 4.1.0 (MIT)\n\n" + license("emoticons.txt") +
+                "\n\nTransliteration model training data (CC BY 4.0, CC0 1.0, MIT)\n\n" +
+                "The transliteration model was trained by Obadh on AI4Bharat Aksharantar " +
+                "(https://huggingface.co/datasets/ai4bharat/Aksharantar; ben, CC BY 4.0 manual data, CC0 mined data; " +
+                "rows sourced from Dakshina excluded) and BanglaTLit (MIT, Copyright (c) 2024 Aplycaebous). " +
+                "Changes: word pairs aligned and counted into a graphone model." +
+                "\n\nSuggestion safety list (MIT, Apache-2.0, CC BY 4.0, CC0 1.0)\n\n" +
+                "Words never offered as suggestions, built into the engine " +
+                "(https://github.com/nsssayom/obadh_engine/tree/main/data/safety). Derived in part from the " +
+                "Bengali Hate Speech Dataset (Md. Rezaul Karim et al., MIT), the Vulgar Lexicon of Chittagonian " +
+                "Dialect of Bangla (T. Mahmud, M. Ptaszynski, F. Masui, Apache-2.0), deshi-slang (amirulsizan, " +
+                "CC BY 4.0), ToxLex_bn (Mamun Or Rashid, CC BY 4.0, doi:10.17632/9pz8ssmc49.2) and Bengali " +
+                "Abusive Language Based on Feminism (Rahman, Hosen, Sajid, Sifat, CC0). Changes: extracted, " +
+                "normalized, filtered by hand, tiered and inflected." +
+                "\n\nBanglaTLit (MIT)\n\n" + license("banglatlit.txt") +
+                "\n\nBengali Hate Speech Dataset (MIT)\n\n" + license("bengali-hate-speech.txt") +
+                "\n\nVulgar Lexicon of Chittagonian Dialect of Bangla (Apache-2.0)\n\n" + license("apache-2.0.txt") +
+                "\n\nCreative Commons Attribution 4.0 International (Aksharantar, deshi-slang, ToxLex_bn)\n\n" + license("cc-by-4.0.txt") +
+                "\n\nCC0 1.0 Universal (Aksharantar mined data, Bengali Abusive Language Based on Feminism)\n\n" + license("cc0-1.0.txt")
         }
         AlertDialog(onDismissRequest = { engineLicenses = false }, title = { Text("Engine licenses") },
             text = { Text(notices, Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()), style = MaterialTheme.typography.bodySmall) },
