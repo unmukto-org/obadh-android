@@ -285,6 +285,49 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                 val results = NativeObadhFeatures.emojiSearch(intent.getStringExtra("query").orEmpty())
                 android.util.Log.i("ObadhProbeEmoji", org.json.JSONArray(results).toString())
             }
+            "touch" -> {
+                // Replays timed, possibly overlapping, pointers as real MotionEvents on the key view:
+                // "ms,action,pointer,x,y;..." with action d/m/u/c and key-view coordinates.
+                val view = helium314.keyboard.keyboard.KeyboardSwitcher.getInstance().mainKeyboardView ?: return
+                val steps = intent.getStringExtra("script").orEmpty().split(';').filter(String::isNotBlank).map { it.trim().split(',') }
+                val pending = goAsync()
+                val pointers = LinkedHashMap<Int, FloatArray>()
+                val start = android.os.SystemClock.uptimeMillis() + 50
+                var downTime = start
+                fun play(index: Int) {
+                    if (index == steps.size) {
+                        android.util.Log.i("ObadhProbeTouch", "done ${intent.getStringExtra("tag").orEmpty()}")
+                        pending.finish()
+                        return
+                    }
+                    val (_, kind, pointer, x, y) = steps[index]
+                    val id = pointer.toInt()
+                    val now = android.os.SystemClock.uptimeMillis()
+                    if (kind == "d" && pointers.isEmpty()) downTime = now
+                    pointers[id] = floatArrayOf(x.toFloat(), y.toFloat())
+                    val ids = pointers.keys.toList()
+                    val position = ids.indexOf(id)
+                    val action = when (kind) {
+                        "d" -> if (ids.size == 1) android.view.MotionEvent.ACTION_DOWN
+                            else android.view.MotionEvent.ACTION_POINTER_DOWN or (position shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+                        "u" -> if (ids.size == 1) android.view.MotionEvent.ACTION_UP
+                            else android.view.MotionEvent.ACTION_POINTER_UP or (position shl android.view.MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+                        "c" -> android.view.MotionEvent.ACTION_CANCEL
+                        else -> android.view.MotionEvent.ACTION_MOVE
+                    }
+                    val properties = ids.map { android.view.MotionEvent.PointerProperties().apply { this.id = it; toolType = android.view.MotionEvent.TOOL_TYPE_FINGER } }
+                    val coordinates = ids.map { android.view.MotionEvent.PointerCoords().apply { this.x = pointers.getValue(it)[0]; this.y = pointers.getValue(it)[1]; pressure = 1f; size = 1f } }
+                    val event = android.view.MotionEvent.obtain(downTime, now, action, ids.size, properties.toTypedArray(), coordinates.toTypedArray(),
+                        0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+                    view.dispatchTouchEvent(event)
+                    event.recycle()
+                    if (kind == "u") pointers.remove(id)
+                    if (kind == "c") pointers.clear()
+                    if (index + 1 < steps.size) handler.postAtTime({ play(index + 1) }, start + steps[index + 1][0].toLong())
+                    else handler.post { play(index + 1) }
+                }
+                if (steps.isEmpty()) pending.finish() else handler.postAtTime({ play(0) }, start + steps[0][0].toLong())
+            }
             "key" -> ime.onEvent(Event.createSoftwareKeypressEvent(intent.getIntExtra("code", 0), 0, -1, -1, false))
             "type" -> {
                 val text = intent.getStringExtra("text").orEmpty()

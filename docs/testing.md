@@ -82,6 +82,13 @@ protected fields, incognito and resized phone/tablet layouts in both orientation
 Shift and Caps Lock touches: `t` → `ত`, Shift + `t` → `ট`, one-shot release,
 locked `R` → `ড়`, unchanged English casing and literal password input.
 See [Bangla glide](bangla-glide.md) for model regeneration and accuracy limits.
+
+`ANDROID_SERIAL=emulator-5554 python3 scripts/test-touch-accuracy.py` replays timed,
+overlapping pointers through the debug probe's `touch` command, which dispatches real
+`MotionEvent`s to the key view. `adb shell input` cannot overlap two fingers or hold a
+timing; this can, so two-thumb rollover, drift during a press and hold durations are
+replayed exactly. The checks cover rollover order with either finger lifting first, a
+three-key roll and a space rolled between two letters.
 The same guide includes the touch-only optimized APK smoke test with an independent
 recipient, covering both word-glide languages and media handoff without debug probes.
 
