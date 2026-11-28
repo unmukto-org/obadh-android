@@ -29,7 +29,7 @@ internal object SettingsIndex {
         entry("Preferences", "Layout and key press", AppScreen.Preferences, keywords = "layout keys"),
         entry("Theme", "Colors, gradients and keyboard photo", AppScreen.Appearance, keywords = "appearance color colour dark light mode gradient photo background wallpaper"),
         entry("Corrections & suggestions", "Auto-correction, spelling and learning", AppScreen.Correction, keywords = "autocorrect typo spell"),
-        entry("Glide typing", "Swipe and gesture controls", AppScreen.Gestures, keywords = "swipe gesture"),
+        entry(AppScreen.Gestures.title, "Swipe and gesture controls", AppScreen.Gestures, keywords = "swipe gesture glide"),
         entry("Clipboard", "Clipboard history", AppScreen.Clipboard, keywords = "copy paste"),
         entry("Text shortcuts", "Expand short phrases as you type", AppScreen.Shortcuts, keywords = "snippet expansion abbreviation macro"),
         entry("Emoji", "Emoji search language", AppScreen.Emoji),
@@ -95,7 +95,7 @@ internal object SettingsIndex {
 
         // About
         entry("Build details", "Version and build information", AppScreen.About, keywords = "version copy"),
-    )
+    ).filter { it.title != "Swipe typing" || helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed() }
 }
 
 /**

@@ -2,6 +2,7 @@ package org.unmukto.obadh
 
 import org.junit.Assert.*
 import org.junit.Test
+import helium314.keyboard.latin.obadh.ObadhSwipeCompatibility
 import org.unmukto.obadh.app.AppScreen
 import org.unmukto.obadh.app.SettingsIndex
 import org.unmukto.obadh.app.searchSettings
@@ -47,8 +48,17 @@ class SettingsSearchTest {
             File(root, "media/MediaSettingsActivity.kt")
         val row = Regex("""(?:PrefToggle|ChoiceRow|ToggleRow)\(\s*"([^"]+)"""")
         val indexed = SettingsIndex.all.map { it.title }.toSet()
-        val missing = sources.flatMap { f -> row.findAll(f.readText()).map { it.groupValues[1] } }.toSet() - indexed
+        // Play builds hide the swipe-library row, so its entry is deliberately left out there.
+        val hidden = if (ObadhSwipeCompatibility.downloadsAllowed()) emptySet() else setOf("Swipe typing")
+        val missing = sources.flatMap { f -> row.findAll(f.readText()).map { it.groupValues[1] } }.toSet() - indexed - hidden
         assertTrue("Add to SettingsIndex: $missing", missing.isEmpty())
+    }
+
+    /** The app and keyboard modules read -PplayStore separately; they must agree. */
+    @Test fun playBuildsLeaveOutTheSwipeLibraryDownload() {
+        assertEquals(!BuildConfig.PLAY_STORE, ObadhSwipeCompatibility.downloadsAllowed())
+        assertEquals(!BuildConfig.PLAY_STORE, "Swipe typing" in SettingsIndex.all.map { it.title })
+        assertEquals(if (BuildConfig.PLAY_STORE) "Gestures" else "Glide typing", AppScreen.Gestures.title)
     }
 
     @Test fun everyScreenIsReachableFromTheIndex() {
