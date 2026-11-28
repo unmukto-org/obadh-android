@@ -78,6 +78,12 @@ jobs:
           python3 scripts/test-apk-native.py
           python3 scripts/check-apk-native.py app/build/outputs/apk/release/app-release.apk
 
+      - name: Google Play configuration (unit tests and app bundle, no media API key)
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest -PplayStore
+          ./gradlew --no-daemon :app:bundleRelease -PplayStore -PdebugSign
+          unzip -l app/build/outputs/bundle/release/app-release.aab | grep -q 'base/lib/arm64-v8a/libobadh_jni.so'
+
       - uses: actions/upload-artifact@v4
         with:
           name: obadh-debug-apk
