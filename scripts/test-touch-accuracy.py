@@ -114,6 +114,20 @@ def run():
     assert locale() == 'en', n.inspect()
     n.expect('আমি', 'A 70 dp slide on the space bar still switches language without a space')
     n.command('language', language='bn')
+
+    # Backspace: drift is still one delete; only a real slide to the left selects text.
+    delete = keys[DELETE]
+    for dx, duration, expected, label in (
+            (15, 80, 'hell', 'Backspace with a 15 dp drift to the right deletes one character'),
+            (-20, 120, 'hell', 'Backspace with a 20 dp drift to the left deletes one character'),
+            (-52, 300, 'he', 'A 52 dp slide left from backspace deletes three characters')):
+        n.start('en', initial='hello')
+        play(slide(0, delete, dx * dp, duration=duration))
+        n.expect(expected, label)
+    n.start('en', initial='hello')
+    play(slide(0, delete, 15 * dp, duration=80)[:-1] + [(900, 'u', 0, delete[0] + 15 * dp, delete[1])])
+    assert len(n.text()) < 4, n.inspect()
+    print('PASS Holding backspace keeps repeating after a drift to the right', flush=True)
     n.command('configure')
     print('Touch accuracy regressions passed.', flush=True)
 

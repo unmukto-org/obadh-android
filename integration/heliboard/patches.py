@@ -811,6 +811,17 @@ def apply(main, replace):
         '                sListener.onEndSpaceSwipe();\n'
         '                if (!' + policy + '.slideLiftTypesKey(mObadhSlideActed)) return;\n')
 
+    # Backspace: any 10 dp of sideways drift began the delete slide. Drifting right deleted nothing
+    # and stopped key repeat; drifting 20 dp left deleted two characters. The slide now starts only
+    # after 30 dp to the left, where it selects its first character.
+    replace(tracker, '            // Delete slider\n            int steps = (x - mStartX) / sPointerStep;',
+        '            // Delete slider\n'
+        '            if (!mInHorizontalSwipe) {\n'
+        '                if (!' + policy + '.deleteSlideStarts(x - mStartX, sPointerStep)) return;\n'
+        '                mStartX = ' + policy + '.deleteSlideOrigin(mStartX, sPointerStep);\n'
+        '            }\n'
+        '            int steps = (x - mStartX) / sPointerStep;')
+
     # With Bangla selected the QWERTY number row, and the hints on the top letter row, show Bangla
     # digits. The latin digit stays on a long press (the number row keeps it as a popup).
     replace(main / 'assets/locale_key_texts/bn-BD.txt', '[popup_keys]\n',

@@ -43,4 +43,23 @@ class ObadhTouchPolicyTest {
         assertEquals(true, ObadhTouchPolicy.slideLiftTypesKey(slideActed = false))
         assertEquals(false, ObadhTouchPolicy.slideLiftTypesKey(slideActed = true))
     }
+
+    @Test fun backspaceDriftIsNotADeleteSlide() {
+        val step = 28 // 10 dp at 2.75 px/dp, as the pointer tracker rounds it
+        // Rightward drift never starts the slide; leftward drift only from 30 dp.
+        for (dx in listOf(0, step, 2 * step, 10 * step, -step, -2 * step, -3 * step + 1))
+            assertEquals("dx $dx", false, ObadhTouchPolicy.deleteSlideStarts(dx, step))
+        for (dx in listOf(-3 * step, -4 * step, -20 * step))
+            assertEquals("dx $dx", true, ObadhTouchPolicy.deleteSlideStarts(dx, step))
+    }
+
+    @Test fun theDeleteSlideSelectsOneCharacterWhenItStarts() {
+        val step = 28
+        val start = 994
+        val origin = ObadhTouchPolicy.deleteSlideOrigin(start, step)
+        // The pointer tracker counts whole steps from the origin, toward zero.
+        assertEquals(-1, (start - 3 * step - origin) / step)
+        assertEquals(-1, (start - 4 * step + 1 - origin) / step)
+        assertEquals(-2, (start - 4 * step - origin) / step)
+    }
 }

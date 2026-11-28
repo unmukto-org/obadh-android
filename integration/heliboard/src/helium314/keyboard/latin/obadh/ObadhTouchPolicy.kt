@@ -14,6 +14,12 @@ object ObadhTouchPolicy {
     const val EDGE_SLOP_SIDE_DP = 10
 
     /**
+     * Leftward travel, in 10 dp slide steps, before a backspace press becomes a delete slide.
+     * Gboard still deletes exactly one character after a 24 dp drift at any speed.
+     */
+    const val DELETE_SLIDE_START_STEPS = 3
+
+    /**
      * The padding strip just outside the keys belongs to the nearest edge key: a touch within
      * [slop] of the drawn keys ([first] inclusive to [end] exclusive) is moved onto them.
      * Anything farther out, or outside the keyboard (0 until [limit]), is left alone.
@@ -32,4 +38,15 @@ object ObadhTouchPolicy {
      */
     @JvmStatic
     fun slideLiftTypesKey(slideActed: Boolean): Boolean = !slideActed
+
+    /** A sideways drift on backspace is a delete slide only once it has gone this far left. */
+    @JvmStatic
+    fun deleteSlideStarts(dx: Int, step: Int): Boolean = step > 0 && dx <= -DELETE_SLIDE_START_STEPS * step
+
+    /**
+     * Where the slide is counted from once it starts, so the travel that started it selects
+     * exactly one character and each further step one more.
+     */
+    @JvmStatic
+    fun deleteSlideOrigin(startX: Int, step: Int): Int = startX - (DELETE_SLIDE_START_STEPS - 1) * step
 }
