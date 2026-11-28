@@ -37,8 +37,14 @@ object AutoInsertGate {
      */
     const val MINIMUM_TYPED_LENGTH = 3
 
-    fun allowsCorrection(typedRoman: String): Boolean =
-        typedRoman.codePoints().filter { !Character.isWhitespace(it) }.count() >= MINIMUM_TYPED_LENGTH
+    /**
+     * A capital is always deliberate: Obadh never auto-capitalizes Bangla input,
+     * and in Obadh a capital names a different letter (`Na` is ণা, not না).
+     */
+    fun allowsCorrection(typedRoman: String): Boolean {
+        val typed = typedRoman.filterNot { it.isWhitespace() }
+        return typed.codePointCount(0, typed.length) >= MINIMUM_TYPED_LENGTH && typed.none { it in 'A'..'Z' }
+    }
 
     fun maxEditCost(source: Int): Int =
         if (source == DetailedCorrection.Source.CONSONANT_CONFUSION) 3 else 1

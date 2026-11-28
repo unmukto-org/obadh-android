@@ -164,7 +164,7 @@ class CoreLogicTest {
     }
 
     @Test fun oneAndTwoLetterWordsAreNeverAutoCorrected() {
-        for ((roman, fires) in listOf("a" to false, "ab" to false, "abr" to true)) {
+        for ((roman, fires) in listOf("a" to false, "ab" to false, "abr" to true, "Nar" to false)) {
             val composer = KeyboardComposer(FakeEngine())
             roman.forEach { composer.append(it.toString()) }
             composer.mergeAutocorrectCandidates(listOf("সঠিক"), composer.generation)
