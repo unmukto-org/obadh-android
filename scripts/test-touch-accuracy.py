@@ -9,6 +9,7 @@ import importlib.util
 import itertools
 import json
 from pathlib import Path
+import re
 import time
 
 spec = importlib.util.spec_from_file_location('native', Path(__file__).with_name('test-native-keyboard.py'))
@@ -28,6 +29,7 @@ def layout(codes):
     for code, x, y in zip(data['codes'], data['coordinates'][::2], data['coordinates'][1::2]):
         assert x >= 0 and y >= 0, (code, data)
         keys[code] = (x, y)
+    keys['origin'] = tuple(data['origin'])
     return keys
 
 
@@ -82,6 +84,17 @@ def run():
     space = keys[SPACE]
     play(press(0, a, 0, 60) + press(90, m, 0, 60) + press(180, i, 0, 70) + press(220, space, 1, 70) + press(260, a, 0, 70))
     n.expect('আমি আ', 'Space rolled between two letters stays between them')
+
+    # The padding strips at the screen edges and above the top row belong to the edge keys.
+    n.start('en')
+    width = int(re.findall(r'(\d+)x\d+', n.shell('wm', 'size'))[-1])
+    q, p = keys[ord('q')], keys[ord('p')]
+    play(press(0, (1, q[1])) + press(150, (q[0], 2)) + press(300, (width - 2, p[1])))
+    n.expect('qqp', 'Screen-edge and top-padding touches reach the edge keys')
+    # A real touch as well: the input view must not hand the top padding to the suggestion strip.
+    n.start('en')
+    n.shell('input', 'tap', keys['origin'][0] + q[0], keys['origin'][1] + 3)
+    n.expect('q', 'A real tap just above the top row types its key')
     n.command('configure')
     print('Touch accuracy regressions passed.', flush=True)
 

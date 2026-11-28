@@ -758,6 +758,40 @@ def apply(main, replace):
         '        helium314.keyboard.keyboard.MainKeyboardView.sObadhLanguageSlideTime = android.os.SystemClock.uptimeMillis()\n'
         '        val subtypes = SubtypeSettings.getEnabledSubtypes(true)')
 
+    # Edge keys answer in the padding strip just outside them, as Gboard's do. Upstream leaves the
+    # top padding and the side padding dead: a touch a hair above the top row typed nothing.
+    detector = base / 'keyboard/KeyDetector.java'
+    policy = 'helium314.keyboard.latin.obadh.ObadhTouchPolicy'
+    replace(detector, '        mKeyboard = keyboard;\n    }',
+        '        mKeyboard = keyboard;\n'
+        '        int left = Integer.MAX_VALUE, right = Integer.MIN_VALUE, top = Integer.MAX_VALUE;\n'
+        '        for (final Key key : keyboard.getSortedKeys()) {\n'
+        '            if (key.isSpacer()) continue;\n'
+        '            left = Math.min(left, key.getX());\n'
+        '            right = Math.max(right, key.getX() + key.getWidth());\n'
+        '            top = Math.min(top, key.getY());\n'
+        '        }\n'
+        '        mObadhLeft = left; mObadhRight = right; mObadhTop = top;\n'
+        '        final float density = android.content.res.Resources.getSystem().getDisplayMetrics().density;\n'
+        '        mObadhSideSlop = Math.round(' + policy + '.EDGE_SLOP_SIDE_DP * density);\n'
+        '        mObadhTopSlop = Math.round(' + policy + '.EDGE_SLOP_TOP_DP * density);\n'
+        '    }\n'
+        '\n'
+        '    // Obadh: the drawn key area; padding just outside it resolves to the nearest edge key.\n'
+        '    private int mObadhLeft, mObadhRight, mObadhTop, mObadhSideSlop, mObadhTopSlop;')
+    replace(detector,
+        '        final int touchX = getTouchX(x);\n        final int touchY = getTouchY(y);\n\n        int minDistance',
+        '        final int touchX = ' + policy + '.snapToKeys(getTouchX(x), mObadhLeft, mObadhRight,\n'
+        '                mObadhSideSlop, mKeyboard.mOccupiedWidth);\n'
+        '        final int touchY = ' + policy + '.snapToKeys(getTouchY(y), mObadhTop, Integer.MAX_VALUE,\n'
+        '                mObadhTopSlop, mKeyboard.mOccupiedHeight);\n\n        int minDistance')
+
+    # Upstream forwards touches in the keyboard's top padding to the suggestion strip, so a touch
+    # just above the top row picked a suggestion instead of typing. Gboard gives that strip to the keys.
+    replace(base / 'keyboard/KeyboardSwitcher.java',
+        '            mCurrentInputView.setKeyboardTopPadding(newKeyboard.mTopPadding);',
+        '            mCurrentInputView.setKeyboardTopPadding(0); // Obadh: the top padding types the top row')
+
     # With Bangla selected the QWERTY number row, and the hints on the top letter row, show Bangla
     # digits. The latin digit stays on a long press (the number row keeps it as a popup).
     replace(main / 'assets/locale_key_texts/bn-BD.txt', '[popup_keys]\n',

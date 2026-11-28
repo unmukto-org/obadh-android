@@ -70,7 +70,7 @@ def main():
         "latin/suggestions/SuggestionStripLayoutHelper.java", "latin/suggestions/SuggestionStripView.kt",
         "keyboard/internal/KeyboardIconsSet.kt", "keyboard/KeyboardView.java", "keyboard/internal/keyboard_parser/floris/TextKeyData.kt",
         "latin/personalization/PersonalizationHelper.java", "latin/dictionary/ExpandableBinaryDictionary.java",
-        "keyboard/PointerTracker.java", "keyboard/KeyboardActionListener.java", "keyboard/MainKeyboardView.java",
+        "keyboard/PointerTracker.java", "keyboard/KeyDetector.java", "keyboard/KeyboardSwitcher.java", "keyboard/KeyboardActionListener.java", "keyboard/MainKeyboardView.java",
         "latin/RichInputConnection.java",
     ]
     def restore_source(relative):
