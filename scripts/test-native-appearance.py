@@ -21,12 +21,21 @@ def settings():
     n.screen()
 
 
-def choose(label):
+def find(label):
     nodes = list(n.screen().iter('node'))
     node = next((x for x in nodes if x.get('content-desc') == label), None)
     if node is None:
         node = next(x for x in nodes if x.get('text') == label)
-    x0,y0,x1,y1 = map(int, re.findall(r'\d+', node.get('bounds')))
+    return tuple(map(int, re.findall(r'\d+', node.get('bounds'))))
+
+
+def choose(label):
+    x0,y0,x1,y1 = find(label)
+    # A tile near the bottom edge sits under the gesture-navigation area; scroll it up first.
+    height = int(re.search(r'(\d+)x(\d+)', n.shell('wm', 'size').splitlines()[-1]).group(2))
+    if y1 > height - 240:
+        n.shell('input', 'swipe', 540, height * 3 // 4, 540, height // 3, 400)
+        x0,y0,x1,y1 = find(label)
     touch.tap(((x0+x1)//2,(y0+y1)//2))
     n.screen()
 
@@ -78,7 +87,7 @@ def run():
                 print('PASS dynamic system night',night,language,'render',flush=True)
         # These palettes all use System mode: changing only the palette must invalidate
         # cached views, rather than updating preference values/navigation color alone.
-        for label,rgb in [('Red',(198,40,40)),('Material Dark',(38,50,56))]:
+        for label,rgb in [('Ruby Current',(198,40,40)),('Slate Reverie',(38,50,56))]:
             apply(label)
             for language in ('bn','en'):
                 colors(language,rgb)
