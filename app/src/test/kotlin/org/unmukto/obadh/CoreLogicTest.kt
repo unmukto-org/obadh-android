@@ -163,6 +163,18 @@ class CoreLogicTest {
         assertFalse(AutoInsertGate.shouldAutoInsert(25, learned(null), false))
     }
 
+    @Test fun oneAndTwoLetterWordsAreNeverAutoCorrected() {
+        for ((roman, fires) in listOf("a" to false, "ab" to false, "abr" to true)) {
+            val composer = KeyboardComposer(FakeEngine())
+            roman.forEach { composer.append(it.toString()) }
+            composer.mergeAutocorrectCandidates(listOf("সঠিক"), composer.generation)
+            composer.resolveAutocorrectTarget(true, 0, listOf(
+                DetailedCorrection("সঠিক", DetailedCorrection.Source.TRANSLITERATION, 0, null, 50_000, 990),
+            )) { false }
+            assertEquals(roman, if (fires) "সঠিক" else null, composer.autocorrectTarget)
+        }
+    }
+
     @Test fun smartPunctuation() {
         assertEquals(SmartPunctuationResult(1, "—"), SmartPunctuation.literalSubstitution("-", "a-"))
         assertEquals(SmartPunctuationResult(2, "…"), SmartPunctuation.literalSubstitution(".", "a.."))

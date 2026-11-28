@@ -92,6 +92,7 @@ class KeyboardComposer(
             return
         }
         if (!autoInsertEnabled) return
+        if (!AutoInsertGate.allowsCorrection(romanBuffer)) return
         if (isProtectedWord(shown.text)) return
         val top = detailedCorrections.firstOrNull { it.text != shown.text } ?: return
         if (!AutoInsertGate.shouldAutoInsert(baselineFrequency, top, isProtectedWord(top.text))) return

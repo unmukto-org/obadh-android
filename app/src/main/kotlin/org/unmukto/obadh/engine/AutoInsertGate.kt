@@ -30,6 +30,16 @@ object AutoInsertGate {
     /** The learned channel must still prefer the word for the ratio rule to apply. */
     const val TRANSLITERATION_RATIO_FLOOR = 500
 
+    /**
+     * One- and two-letter inputs are never auto-corrected: `a`, `o` and `j` are
+     * complete words as typed, yet the learned channel rates এ, ও and যে above the
+     * confidence floor for them. Exact loanwords keep their own policy.
+     */
+    const val MINIMUM_TYPED_LENGTH = 3
+
+    fun allowsCorrection(typedRoman: String): Boolean =
+        typedRoman.codePoints().filter { !Character.isWhitespace(it) }.count() >= MINIMUM_TYPED_LENGTH
+
     fun maxEditCost(source: Int): Int =
         if (source == DetailedCorrection.Source.CONSONANT_CONFUSION) 3 else 1
 
