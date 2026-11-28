@@ -11,6 +11,11 @@ data class DetailedCorrection(
     /** null when the engine reports no roman-side repair (wire value 0xFFFF). */
     val romanRepairCost: Int?,
     val frequency: Long,
+    /**
+     * Calibrated posterior in thousandths (0..1000) from channels that report one;
+     * null on the wire value 0xFFFF.
+     */
+    val confidence: Int? = null,
 ) {
     /** Frozen, append-only source codes (`FstCandidateSource`). Unknown = never auto-replace. */
     object Source {
@@ -26,5 +31,7 @@ data class DetailedCorrection(
         const val ENGLISH_LOANWORD_EXACT = 9
         const val ENGLISH_LOANWORD_FUZZY = 10
         const val EMOTICON_EXACT = 11
+        /** The learned roman-to-Bangla channel; carries a calibrated confidence. */
+        const val TRANSLITERATION = 12
     }
 }

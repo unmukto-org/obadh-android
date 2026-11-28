@@ -86,7 +86,7 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     val result = runCatching {
                         val version = org.unmukto.obadh.engine.EngineInfo.version()
                         check(version == expectedVersion) { "Expected $expectedVersion, installed $version" }
-                        check(org.unmukto.obadh.engine.EngineInfo.abiVersion() == 2) { "Unexpected C ABI" }
+                        check(org.unmukto.obadh.engine.EngineInfo.abiVersion() == 3) { "Unexpected C ABI" }
                         org.unmukto.obadh.engine.ObadhBridgeClient().use { client ->
                             val models = client.configureModels(org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(context))
                             check(models.autocorrectAvailable && models.autosuggestAvailable) { "Models unavailable" }

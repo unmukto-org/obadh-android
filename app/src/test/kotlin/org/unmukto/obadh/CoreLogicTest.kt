@@ -123,6 +123,29 @@ class CoreLogicTest {
         assertEquals(listOf("আমি", ""), PackedRecords.parseStringList(bytes))
     }
 
+    @Test fun packedDetailedRecordsCarryTheV3Confidence() {
+        fun u16(n: Int) = byteArrayOf(n.toByte(), (n shr 8).toByte())
+        fun u32(n: Int) = byteArrayOf(n.toByte(), (n shr 8).toByte(), (n shr 16).toByte(), (n shr 24).toByte())
+        fun u64(n: Long) = ByteArray(8) { (n shr (8 * it)).toByte() }
+        fun record(text: String, source: Int, edit: Int, repair: Int, freq: Long, confidence: Int): ByteArray {
+            val t = text.toByteArray()
+            return u32(t.size) + t + byteArrayOf(source.toByte()) + u16(edit) + u16(repair) + u64(freq) + u16(confidence)
+        }
+        val bytes = u32(2) +
+            record("ভালো", DetailedCorrection.Source.TRANSLITERATION, 2, 0xFFFF, 120_000, 944) +
+            record("মানুষ", DetailedCorrection.Source.CONSONANT_CONFUSION, 3, 0, 95_278, 0xFFFF)
+        val parsed = PackedRecords.parseDetailedCorrections(bytes)
+        assertEquals(
+            listOf(
+                DetailedCorrection("ভালো", 12, 2, null, 120_000, 944),
+                DetailedCorrection("মানুষ", 7, 3, 0, 95_278, null),
+            ),
+            parsed,
+        )
+        // A record cut before its trailing confidence is incomplete and dropped.
+        assertEquals(parsed.take(1), PackedRecords.parseDetailedCorrections(bytes.copyOf(bytes.size - 1)))
+    }
+
     @Test fun smartPunctuation() {
         assertEquals(SmartPunctuationResult(1, "—"), SmartPunctuation.literalSubstitution("-", "a-"))
         assertEquals(SmartPunctuationResult(2, "…"), SmartPunctuation.literalSubstitution(".", "a.."))

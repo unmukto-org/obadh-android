@@ -32,7 +32,10 @@ object PackedRecords {
         return items
     }
 
-    /** `[u32 count]` then per record `[u32 len][utf8][u8 source][u16 edit][u16 repair][u64 freq]`. */
+    /**
+     * `[u32 count]` then per record `[u32 len][utf8][u8 source][u16 edit]
+     * [u16 repair, 0xFFFF = none][u64 freq][u16 confidence, 0xFFFF = none]` (ABI v3).
+     */
     fun parseDetailedCorrections(bytes: ByteArray): List<DetailedCorrection> {
         if (bytes.size < 4) return emptyList()
         val count = u32(bytes, 0)
@@ -42,7 +45,7 @@ object PackedRecords {
             if (offset + 4 > bytes.size) return items
             val len = u32(bytes, offset)
             offset += 4
-            if (len < 0 || offset + len + 1 + 2 + 2 + 8 > bytes.size) return items
+            if (len < 0 || offset + len + 1 + 2 + 2 + 8 + 2 > bytes.size) return items
             val text = String(bytes, offset, len, Charsets.UTF_8)
             offset += len
             val source = bytes[offset].toInt() and 0xFF
@@ -50,7 +53,11 @@ object PackedRecords {
             val edit = u16(bytes, offset); offset += 2
             val repair = u16(bytes, offset); offset += 2
             val freq = u64(bytes, offset); offset += 8
-            items += DetailedCorrection(text, source, edit, if (repair == 0xFFFF) null else repair, freq)
+            val confidence = u16(bytes, offset); offset += 2
+            items += DetailedCorrection(
+                text, source, edit, if (repair == 0xFFFF) null else repair, freq,
+                if (confidence == 0xFFFF) null else confidence,
+            )
         }
         return items
     }

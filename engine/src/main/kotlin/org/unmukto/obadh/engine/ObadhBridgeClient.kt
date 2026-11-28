@@ -41,6 +41,12 @@ class ObadhBridgeClient : BanglaTypingEngine, AutoCloseable {
                     autocorrectHandle = ObadhNative.autocorrectOpen(
                         fst.path.toByteArray(), loan.path.toByteArray(),
                     )
+                    // The learned channel is optional: without it the engine keeps its
+                    // rule-based channels, so a missing file degrades rather than fails.
+                    val translit = File(modelsDir, "autocorrect/translit.bin")
+                    if (autocorrectHandle != 0L && translit.exists()) {
+                        ObadhNative.autocorrectLoadTransliteration(autocorrectHandle, translit.path.toByteArray())
+                    }
                 }
             }
             autocorrectHandle != 0L
@@ -57,6 +63,11 @@ class ObadhBridgeClient : BanglaTypingEngine, AutoCloseable {
 
     fun autocorrectFingerprint(): Long = autocorrectLock.withLock {
         if (autocorrectHandle == 0L) 0L else ObadhNative.autocorrectFingerprint(autocorrectHandle)
+    }
+
+    /** Content fingerprint of the loaded transliteration model, or 0 if none. */
+    fun transliterationFingerprint(): Long = autocorrectLock.withLock {
+        if (autocorrectHandle == 0L) 0L else ObadhNative.autocorrectTransliterationFingerprint(autocorrectHandle)
     }
 
     fun autosuggestFingerprint(): Long = autosuggestLock.withLock {
@@ -162,6 +173,6 @@ class ObadhBridgeClient : BanglaTypingEngine, AutoCloseable {
     }
 
     companion object {
-        const val ABI_VERSION = 2
+        const val ABI_VERSION = 3
     }
 }
