@@ -4,6 +4,18 @@ All notable changes. Dates are 2026-10-07 unless stated. A release is an
 annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 ([docs/build-and-release.md](docs/build-and-release.md#releasing)).
 
+## Unreleased
+
+- Target Android 16 (API 36), which Google Play requires for new apps and updates.
+- Google Play builds (`-PplayStore`) leave out the optional swipe-library download,
+  because Play does not allow downloading native code; they name the gestures screen
+  Gestures. GitHub builds keep the download. Release app bundles require `-PplayStore`.
+- The Privacy screen links the published privacy policy, and settings search finds it.
+- Fixed the touch and appearance regressions, which still expected the long-press
+  language picker on space and the old theme names.
+- Added Google Play listing drafts, store images, Data safety answers and the KLIPY
+  production checklist in [docs/play-store](docs/play-store/README.md).
+
 ## v0.2.5 — 2026-10-28
 
 - Search results in settings now scroll to the setting and flash it.
