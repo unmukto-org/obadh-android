@@ -1,8 +1,8 @@
 {
   "format": 202,
   "revision": 1,
-  "engine": "0.9.5",
-  "abi": 2,
+  "engine": "0.10.0",
+  "abi": 3,
   "words": 60000,
   "spellings": 66494,
   "paths": 63845,

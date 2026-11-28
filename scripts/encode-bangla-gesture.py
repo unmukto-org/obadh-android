@@ -58,6 +58,6 @@ if __name__=='__main__':
     destination=ROOT/'app/src/main/assets/ObadhGesture/main.dict';destination.parent.mkdir(parents=True,exist_ok=True)
     destination.write_bytes(data)
     engine=re.search(r'obadh_engine = \{ version = "=([\d.]+)"',(ROOT/'rust/obadh-jni/Cargo.toml').read_text()).group(1)
-    metadata={'format':202,'revision':1,'engine':engine,'abi':2,'words':len({x[1] for x in rows}),'spellings':len(rows),'paths':len({x[0] for x in rows}),'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'source_fst_sha256':hashlib.sha256((ROOT/'app/src/main/assets/ObadhModels/autocorrect/bn.fst').read_bytes()).hexdigest()}
+    metadata={'format':202,'revision':1,'engine':engine,'abi':3,'words':len({x[1] for x in rows}),'spellings':len(rows),'paths':len({x[0] for x in rows}),'bytes':len(data),'sha256':hashlib.sha256(data).hexdigest(),'source_fst_sha256':hashlib.sha256((ROOT/'app/src/main/assets/ObadhModels/autocorrect/bn.fst').read_bytes()).hexdigest()}
     destination.with_name('metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
     print(f'Encoded {len(rows)} spellings / {metadata["paths"]} paths in {len(data):,} bytes.')

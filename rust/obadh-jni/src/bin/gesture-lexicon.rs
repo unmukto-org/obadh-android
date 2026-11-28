@@ -93,7 +93,7 @@ fn inverse(word: &str, consonants: &HashMap<String, String>) -> Option<String> {
 fn main() {
     assert_eq!(
         cabi::obadh_abi_version(),
-        2,
+        3,
         "Review gesture tooling for a changed engine ABI"
     );
     let args: Vec<String> = env::args().collect();

@@ -14,7 +14,7 @@ def check():
     metadata = json.loads((directory / 'metadata.json').read_text())
     dependency = (ROOT / 'rust/obadh-jni/Cargo.toml').read_text()
     engine = re.search(r'obadh_engine = \{ version = "=([\d.]+)"', dependency).group(1)
-    assert metadata['engine'] == engine and metadata['abi'] == 2, 'Regenerate the glide model for this engine'
+    assert metadata['engine'] == engine and metadata['abi'] == 3, 'Regenerate the glide model for this engine'
     data = (directory / 'main.dict').read_bytes()
     assert len(data) == metadata['bytes'] and 0 < len(data) <= 4 * 1024 * 1024, 'Glide model size mismatch'
     assert hashlib.sha256(data).hexdigest() == metadata['sha256'], 'Glide model checksum mismatch'
