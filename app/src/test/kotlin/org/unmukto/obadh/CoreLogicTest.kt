@@ -146,6 +146,23 @@ class CoreLogicTest {
         assertEquals(parsed.take(1), PackedRecords.parseDetailedCorrections(bytes.copyOf(bytes.size - 1)))
     }
 
+    @Test fun learnedChannelFiresOnConfidence() {
+        fun learned(confidence: Int?, freq: Long = 21_081) =
+            DetailedCorrection("বন্ধু", DetailedCorrection.Source.TRANSLITERATION, 9, null, freq, confidence)
+        // At or above the floor the learned channel fires regardless of cost or baseline.
+        assertTrue(AutoInsertGate.shouldAutoInsert(0, learned(900), false))
+        assertTrue(AutoInsertGate.shouldAutoInsert(1_000_000, learned(944), false))
+        assertFalse(AutoInsertGate.shouldAutoInsert(0, learned(944), true))
+        // Below it, only the rare-baseline ratio rule applies: bondu (বন্দু 25 → বন্ধু 21081, 891).
+        assertTrue(AutoInsertGate.shouldAutoInsert(25, learned(891), false))
+        assertFalse(AutoInsertGate.shouldAutoInsert(0, learned(891), false))
+        assertFalse(AutoInsertGate.shouldAutoInsert(5_000, learned(891), false))
+        assertFalse(AutoInsertGate.shouldAutoInsert(25, learned(499), false))
+        assertFalse(AutoInsertGate.shouldAutoInsert(25, learned(891, freq = 39), false))
+        // A missing confidence never fires.
+        assertFalse(AutoInsertGate.shouldAutoInsert(25, learned(null), false))
+    }
+
     @Test fun smartPunctuation() {
         assertEquals(SmartPunctuationResult(1, "—"), SmartPunctuation.literalSubstitution("-", "a-"))
         assertEquals(SmartPunctuationResult(2, "…"), SmartPunctuation.literalSubstitution(".", "a.."))
