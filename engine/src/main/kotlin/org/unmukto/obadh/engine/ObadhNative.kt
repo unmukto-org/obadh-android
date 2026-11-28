@@ -1,7 +1,7 @@
 package org.unmukto.obadh.engine
 
 /**
- * Raw JNI surface over the engine's C ABI (v2). Mirrors obadh.h one to one; all
+ * Raw JNI surface over the engine's C ABI (v3). Mirrors obadh.h one to one; all
  * strings are UTF-8 byte arrays and packed lists come back as raw bytes.
  * Parsing and locking live in [ObadhBridgeClient].
  */
@@ -20,6 +20,8 @@ internal object ObadhNative {
     external fun autocorrectOpen(fstPath: ByteArray, loanwordPath: ByteArray): Long
     external fun autocorrectFree(handle: Long)
     external fun autocorrectFingerprint(handle: Long): Long
+    external fun autocorrectLoadTransliteration(handle: Long, path: ByteArray): Boolean
+    external fun autocorrectTransliterationFingerprint(handle: Long): Long
     external fun autocorrectWordFrequency(handle: Long, word: ByteArray): Long
     external fun autocorrectSuggestDetailed(handle: Long, roman: ByteArray, limit: Int): ByteArray
     external fun composeSuggestions(handle: Long, roman: ByteArray, limit: Int): ByteArray

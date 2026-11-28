@@ -74,7 +74,10 @@ Copies the autocorrect FSTs, the autosuggest n-gram and the three emoji
 artifacts from obadh-ios into `app/src/main/assets/ObadhModels` (git-ignored), so
 both platforms ship byte-identical data. The engine 0.9.5 loanword FST is additionally
 pinned by release commit and SHA-256 in `sync-models.sh`; an older iOS artifact is
-replaced with the verified 93 KB engine release artifact. At runtime the first launch copies them
+replaced with the verified 93 KB engine release artifact. The engine 0.10 learned
+transliteration model (`autocorrect/translit.bin`, 3.6 MB) is pinned by SHA-256 too.
+It is optional: without a verified copy the script warns, the APK leaves it out and
+the keyboard keeps the rule-based correction channels. At runtime the first launch copies them
 to `filesDir/models` (versioned by app version and code) because the engine opens
 paths and APK assets are not files. The APK **deflates** them (about 24 MB
 smaller than storing them raw), and the copy decompresses as it goes: about
@@ -109,9 +112,13 @@ engine-side change.
 ## Engine version bumps
 
 1. Branch.
-2. Bump `obadh_engine` in `rust/obadh-jni/Cargo.toml`.
-3. Update the loanword release commit/checksum in `scripts/sync-models.sh` and ensure
-   obadh-ios has matching remaining artifacts, then `./scripts/bootstrap.sh`.
+2. Bump the exact `obadh_engine = { version = "=x.y.z" }` pin in
+   `rust/obadh-jni/Cargo.toml` to a release published on crates.io, so CI resolves it
+   from the registry.
+3. Update the loanword release commit/checksum and the `translit.bin` checksum in
+   `scripts/sync-models.sh` and ensure
+   obadh-ios has matching remaining artifacts (the n-gram, `bn.fst` and emoji files are
+   copied unpinned; the emulator suite pins their fingerprints), then `./scripts/bootstrap.sh`.
    Bump app version/code so installed apps extract the updated models.
 4. `./gradlew :app:testDebugUnitTest`, then install and check **About**
    shows the new engine version through its C ABI. Verify a new loanword in a real editor.
@@ -191,6 +198,10 @@ Two GitHub Actions workflows live in `.github/workflows/`.
   and `unmukto-org/obadh-ios` (the models), syncs the models, builds the native library for
   the shipped ARM64 ABI, runs the unit tests and builds the debug APK, which it uploads as an
   artifact (14 days).
+  The engine comes from crates.io through the exact pin; the models, including the
+  checksum-pinned `translit.bin` and the V4 n-gram, come from obadh-ios `main`, so a
+  model change has to land there first. Without a verified `translit.bin` CI still
+  passes but builds an APK without the learned channel.
 - **`release.yml`** runs when a tag `v*` is pushed. It refuses a tag that does not match
   `versionName` in `app/build.gradle.kts` or that has no matching section in
   [CHANGELOG.md](../CHANGELOG.md) (that section becomes the release notes), runs the tests,
@@ -235,6 +246,14 @@ builds the upstream Latin native library. The current combined APK is ARM64 only
 that both native libraries are present for every shipped ABI. Local release testing:
 `./gradlew --max-workers=4 :app:assembleRelease -PdebugSign`. The optional swipe binary
 is downloaded only on user request and is not included in the release APK.
+
+Engine 0.10 (app 0.3.0, measured 28 November) grows the optimized release APK from
+24.27 to 33.43 MB (+9.16 MB decimal) and the Play bundle from 26.51 to 35.58 MB.
+The V4 next-word n-gram is 32.62 MB raw and 17.64 MB deflated, against 29.49 and
+10.62 MB before (+7.02 MB): its smoothed probabilities compress less well. The
+learned transliteration model `translit.bin` is 3.62 MB raw and 2.29 MB deflated,
+the JNI library grows by about 120 KB and the license texts by about 57 KB.
+Installed apps gain 6.8 MB more in `filesDir/models`.
 
 The combined optimized ARM64 APK measured on 9 October is about **22 MiB**
 (23.1 MB decimal). The app and native module pin the same existing NDK 27; this

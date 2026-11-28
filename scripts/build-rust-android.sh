@@ -22,5 +22,6 @@ export RUSTFLAGS="${RUSTFLAGS:-} -C link-arg=-Wl,-z,max-page-size=16384 -C link-
 cargo ndk "${target_args[@]}" -o "$here/app/src/main/jniLibs" build --release
 # cargo-ndk also copies the engine's own cdylib (obadh_engine has crate-type cdylib). Our JNI
 # library links the engine statically, so that copy is dead weight in every ABI of the APK.
-find "$here/app/src/main/jniLibs" -name 'libobadh_engine-*.so' -delete
+# A registry build names it libobadh_engine-<hash>.so, a path dependency libobadh_engine.so.
+find "$here/app/src/main/jniLibs" -name 'libobadh_engine*.so' -delete
 echo "built into $here/app/src/main/jniLibs"

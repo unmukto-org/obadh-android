@@ -29,6 +29,20 @@ else
   mv "$loanword_tmp" "$loanword_dst"
   trap - EXIT
 fi
+# obadh_engine 0.10.0 learned transliteration channel (3.6 MB), pinned like the
+# loanword FST. The keyboard loads it after opening autocorrect and degrades to the
+# rule-based channels without it, so a missing or mismatched copy warns, not fails.
+translit_sha=f6eedb2621cc65946474e45c4497d0a3a092bacd879a95c614529beb09723a9f
+translit_src="$src/autocorrect/translit.bin"
+translit_dst="$dst/autocorrect/translit.bin"
+if [ -f "$translit_src" ] && [ "$(sha256 "$translit_src")" = "$translit_sha" ]; then
+  cp "$translit_src" "$translit_dst"
+elif [ -f "$translit_dst" ] && [ "$(sha256 "$translit_dst")" = "$translit_sha" ]; then
+  echo "reusing verified engine 0.10.0 transliteration model"
+else
+  rm -f "$translit_dst"
+  echo "warning: no verified translit.bin in $src/autocorrect; the learned channel is left out" >&2
+fi
 cp "$src/autosuggest/autosuggest-ngram-c64.bin" "$dst/autosuggest/"
 cp "$src/emoji/emoji.bin" "$src/emoji/emoji-bn.bin" "$src/emoji/emoji-bn-search.bin" "$dst/emoji/"
 echo "models synced to $dst"

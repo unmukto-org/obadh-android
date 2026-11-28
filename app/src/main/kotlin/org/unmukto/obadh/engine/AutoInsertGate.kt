@@ -18,6 +18,18 @@ object AutoInsertGate {
     const val CORRECTION_FREQUENCY_FLOOR = 40L
     const val RARE_BASELINE_RATIO = 50.0
 
+    /**
+     * The learned channel fires on its own calibrated confidence instead of edit
+     * costs. On the engine's open benchmark (dev split) 900 fixes 37 to 42% of
+     * casually typed words for 0.4% wrong changes; 950 would miss ভালো (944) and
+     * বন্ধু (891). Deliberate Obadh spellings (capitals, digits, symbols) never
+     * reach the channel.
+     */
+    const val TRANSLITERATION_CONFIDENCE_FLOOR = 900
+
+    /** The learned channel must still prefer the word for the ratio rule to apply. */
+    const val TRANSLITERATION_RATIO_FLOOR = 500
+
     fun maxEditCost(source: Int): Int =
         if (source == DetailedCorrection.Source.CONSONANT_CONFUSION) 3 else 1
 
@@ -27,6 +39,16 @@ object AutoInsertGate {
         isProtected: Boolean,
     ): Boolean {
         if (isProtected) return false
+        if (correction.source == DetailedCorrection.Source.TRANSLITERATION) {
+            val confidence = correction.confidence ?: 0
+            if (confidence >= TRANSLITERATION_CONFIDENCE_FLOOR) return true
+            // Below the floor the established rare-baseline rule still applies, so
+            // bondu (বন্দু 25 → বন্ধু 21081) keeps firing as it did before the channel.
+            return confidence >= TRANSLITERATION_RATIO_FLOOR &&
+                baselineFrequency > 0 &&
+                correction.frequency >= CORRECTION_FREQUENCY_FLOOR &&
+                correction.frequency.toDouble() >= RARE_BASELINE_RATIO * baselineFrequency.toDouble()
+        }
         if (correction.source !in confidentSources) return false
         if (correction.editCost > maxEditCost(correction.source)) return false
         if ((correction.romanRepairCost ?: 0) > 1) return false

@@ -19,7 +19,7 @@ Read from Google's pages on 2026-11-27.
 |---|---|---|
 | New apps and updates target **API 36** since 31 Aug 2026; extensions ended 1 Nov 2026 | [Target API requirements](https://developer.android.com/google/play/requirements/target-sdk) | **Done**: `targetSdk = 36`. compileSdk stays 37. |
 | Native code supports **16 KB pages**: every ELF LOAD segment aligned to 16 KB, uncompressed `.so` zip-aligned to 16 KB | [Page sizes](https://developer.android.com/guide/practices/page-sizes), [Play technical quality](https://support.google.com/googleplay/android-developer/answer/17492799) | **Done, static**: bundle config `PAGE_ALIGNMENT_16K`; `zipalign -c -P 16` and `scripts/check-apk-native.py` pass on the arm64 splits bundletool generates. Not run on a 16 KB kernel (see Testing). |
-| New apps publish an **Android App Bundle** | [App bundles](https://developer.android.com/guide/app-bundle) | **Done**: `./gradlew :app:bundleRelease -PplayStore` (about 26 MB). |
+| New apps publish an **Android App Bundle** | [App bundles](https://developer.android.com/guide/app-bundle) | **Done**: `./gradlew :app:bundleRelease -PplayStore` (about 36 MB). |
 | **Play App Signing** is mandatory for new apps | [App signing](https://developer.android.com/studio/publish/app-signing) | **Owner** decision, below. |
 | No downloading executable code from outside Play | [Device and Network Abuse](https://support.google.com/googleplay/android-developer/answer/9888379) | **Done**: Play builds leave out the swipe-library download. |
 | Privacy policy: public, non-geofenced, not a PDF, linked in Play Console **and** in the app | [User Data](https://support.google.com/googleplay/android-developer/answer/10144311) | In-app link **done**. The page itself does not cover Android yet: **Owner** publishes the draft. |
@@ -217,8 +217,8 @@ For Play specifically:
 - `rust/obadh-jni/Cargo.toml` pin, `scripts/sync-models.sh` loanword commit and
   checksum, and the derived Bangla glide asset (`app/src/main/assets/ObadhGesture`,
   checked by `scripts/check-bangla-gesture.py`) move together.
-- `scripts/test-native-keyboard.py` asserts C ABI **v2** and labels its loanword cases
-  "engine 0.9.5"; update both if the ABI or the loanword list changes.
+- `scripts/test-native-keyboard.py` asserts C ABI **v3** and pins the three model
+  fingerprints to the iOS values; update them if the ABI or an artifact changes.
 - Bump `versionCode` (Play rejects a reused one, and installed apps only re-extract
   models when it changes) and `versionName`.
 - Rebuild the bundle and repeat the 16 KB checks above; `build-rust-android.sh` already

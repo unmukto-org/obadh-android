@@ -13,7 +13,7 @@ They are plain JVM tests: no emulator, no device, no Robolectric.
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `CoreLogicTest` | 11 | The `tq` / `qq` input rules and backspace units; stale autocorrect results being dropped; the auto-insert gate (unknown and completion channels never fire, protected words, the frequency floor, the 50× ratio on `manus`); in-place composition (append-only rendering, reshape, never deleting foreign text, the exact-deletion regression with a host whose key-event deletes land late); packed-record parsing; smart punctuation |
+| `CoreLogicTest` | 13 | The `tq` / `qq` input rules and backspace units; stale autocorrect results being dropped; the auto-insert gate (unknown and completion channels never fire, protected words, the frequency floor, the 50× ratio on `manus`, the learned channel's 900 confidence floor and its 500 floor for the ratio rule); the ABI v3 detailed-record layout with its trailing confidence; in-place composition (append-only rendering, reshape, never deleting foreign text, the exact-deletion regression with a host whose key-event deletes land late); packed-record parsing; smart punctuation |
 | `EmojiStoresTest` | 8 | Against the **real artifacts**: curated words, misses and normalization, the three-emoji cap with no skin-tone variants, the catalog and English search, skin-tone grouping, Bangla search (exact, prefix, miss, fuzzy), recents eviction, variant preferences |
 | `KeyboardLayoutTest` | 17 | Family selection from smallest width; row structure per family; Tab and Caps Lock only where the family has them; the compact home row; the extended number row and pages that never resize; one backspace and one return per page; command-row structure; the unchanged phone layout; secondary glyphs; the number pad's digits and its lack of a language key; and the landscape rules |
 
@@ -33,11 +33,20 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 python3 scripts/test-native-keyboard.py
 ```
 
-On a reused isolated QA AVD, use Privacy → Delete learned words before rerunning
-this suite: its deliberate literal-spelling test protects the fixture spelling across
-sessions. Do not clear a personal device to run automation.
+The suite keeps two fixture spellings (মানুস by tapping the literal, ভাল by undoing a
+correction) and removes exactly those through the debug `forget_spelling` command at
+its start and end, so it can be rerun on the same AVD. Its personal-prediction fixture
+still stays until Privacy → Delete learned words. Do not run automation on a personal
+device.
 
-The 57 checks cover both languages, fast boundaries, correction policy, next-word
+The 80 checks start with the installed engine itself: engine version, C ABI v3, the
+three model fingerprints pinned to the iOS values, and the iOS real-data correction
+cases through the probe (the learned channel corrects `valo`, `plz`, `jonno`, `bondu`,
+`banhla` and `manus`; it never overrides `amar`, `tumi`, `kemon`, `bangla`, `korchi`
+or `ami`; `TrYak`, `kSh`, `praNer`, `12` and `,` never reach it), then a personal
+snapshot saved on the pre-0.10 n-gram imports (below). In the editor they
+type the same words at space and check that backspace right after `valo ` restores
+ভাল, which is then kept. They also cover both languages, fast boundaries, correction policy, next-word
 prediction, personal OOV words in the actual strip, incognito/learning-off queries,
 shortcuts and pairs on/off, email/numeric fields, emoji selection,
 double-space punctuation, cursor edits, return actions and language switches.
@@ -146,6 +155,13 @@ synthetic OOV word and checks learned predictions, model-only incognito results,
 editor-context mismatch, learning-context reset, snapshot preservation and deletion. It frees its handles
 and does not change the user's personal dictionary.
 
+The `legacy_snapshot_probe` command, run by the emulator suite, imports
+`app/src/debug/assets/personal-autosuggest-pre-0.10.bin` into an isolated handle. That
+snapshot was exported through the engine 0.10.0 C ABI on the pre-0.10 n-gram (fingerprint
+12903309268127864731) after learning সমুদ্রে, আছো and ঝুমঝুমি after আমি গেলাম. The
+check passes when all three surface after আমি গেলাম, the re-export carries the new
+fingerprint and still imports, and a foreign fingerprint is rejected.
+
 ## What is not covered
 
 - Physical devices, vendor fonts/insets, Android 17 runtime and diverse third-party
@@ -153,7 +169,7 @@ and does not change the user's personal dictionary.
   this is not a claim of physical tablet certification.
 - Handler timings describe the emulator, not a hardware touch-to-photon guarantee.
 - Legacy preview tests describe the previous canvas layout and are reference coverage.
-- Engine model fingerprints are exposed through the C ABI but not yet pinned in CI.
+- Engine model fingerprints are pinned by the emulator suite, not yet in CI.
 
 ## Native release packaging
 

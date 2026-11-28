@@ -86,7 +86,7 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     val result = runCatching {
                         val version = org.unmukto.obadh.engine.EngineInfo.version()
                         check(version == expectedVersion) { "Expected $expectedVersion, installed $version" }
-                        check(org.unmukto.obadh.engine.EngineInfo.abiVersion() == 2) { "Unexpected C ABI" }
+                        check(org.unmukto.obadh.engine.EngineInfo.abiVersion() == 3) { "Unexpected C ABI" }
                         org.unmukto.obadh.engine.ObadhBridgeClient().use { client ->
                             val models = client.configureModels(org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(context))
                             check(models.autocorrectAvailable && models.autosuggestAvailable) { "Models unavailable" }
@@ -96,8 +96,8 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                                 check(candidate.text == emoji && candidate.source == org.unmukto.obadh.engine.DetailedCorrection.Source.EMOTICON_EXACT) { "Detailed candidate for $literal" }
                                 check(!org.unmukto.obadh.engine.AutoInsertGate.shouldAutoInsert(0, candidate, false)) { "Emoji auto-insert for $literal" }
                             }
-                        }
-                        org.json.JSONObject().put("version", version).put("abi", 2).put("emoticon_literals_preserved", true)
+                            learnedChannelReport(client)
+                        }.put("version", version).put("abi", org.unmukto.obadh.engine.EngineInfo.abiVersion()).put("emoticon_literals_preserved", true)
                     }.getOrElse { org.json.JSONObject().put("error", it.toString()) }
                     android.util.Log.i("ObadhEngineReleaseProbe", result.toString())
                 }, "Obadh engine release check").start()
@@ -169,6 +169,36 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     android.util.Log.i("ObadhPersonalizationProbe", result.toString())
                 }, "Obadh isolated ABI test").start()
             }
+            "legacy_snapshot_probe" -> {
+                // A personal snapshot exported through the C ABI on the pre-0.10 c64 n-gram
+                // (fingerprint 12903309268127864731): আমি গেলাম followed by সমুদ্রে (in the
+                // old vocab), আছো (added by the V4 vocab) and ঝুমঝুমি (in neither), three times each.
+                Thread({
+                    val result = runCatching {
+                        val legacy = context.assets.open("personal-autosuggest-pre-0.10.bin").use { it.readBytes() }
+                        org.unmukto.obadh.engine.ObadhBridgeClient().use { client ->
+                            client.configureModels(org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(context))
+                            check(client.importPersonalAutosuggestSnapshot(legacy)) { "Legacy snapshot rejected" }
+                            client.clearAutosuggestSession()
+                            check(client.commitAutosuggestToken("আমি") && client.commitAutosuggestToken("গেলাম"))
+                            val learned = listOf("সমুদ্রে", "আছো", "ঝুমঝুমি")
+                            val suggestions = client.autosuggestSessionSuggestions(8)
+                            check(suggestions.containsAll(learned)) { "Learned words missing: $suggestions" }
+                            val exported = client.exportPersonalAutosuggestSnapshot()!!
+                            // The vocab fingerprint (bytes 28..32) is re-stamped with the current model's.
+                            check(!exported.copyOfRange(28, 32).contentEquals(legacy.copyOfRange(28, 32))) { "Not re-stamped" }
+                            client.clearPersonalAutosuggest()
+                            check(client.importPersonalAutosuggestSnapshot(exported)) { "Re-exported snapshot rejected" }
+                            val foreign = legacy.copyOf().also { byteArrayOf(0x78, 0x56, 0x34, 0x12).copyInto(it, 28) }
+                            client.clearPersonalAutosuggest()
+                            check(!client.importPersonalAutosuggestSnapshot(foreign)) { "Foreign snapshot accepted" }
+                            org.json.JSONObject().put("legacy_imported", true).put("learned", org.json.JSONArray(learned))
+                                .put("restamped", true).put("foreign_rejected", true)
+                        }
+                    }.getOrElse { org.json.JSONObject().put("error", it.toString()) }
+                    android.util.Log.i("ObadhLegacySnapshotProbe", result.toString())
+                }, "Obadh legacy snapshot check").start()
+            }
             "language" -> {
                 val locale = intent.getStringExtra("language") ?: "bn"
                 SubtypeSettings.getEnabledSubtypes().firstOrNull { it.languageTag.startsWith(locale) || it.locale.startsWith(locale) }
@@ -233,6 +263,7 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     .put("emojis", org.json.JSONArray((0 until words.size()).filter { words.getInfo(it).isEmoji }.map { words.getWord(it) }))
                 android.util.Log.i("ObadhProbeState", json.toString())
             }
+            "forget_spelling" -> intent.getStringExtra("word")?.let(NativeObadhFeatures::forgetProtectedForTests)
             "pick" -> {
                 val words = ime.obadhSuggestionsForTests
                 val index = intent.getIntExtra("index", 0)
@@ -276,4 +307,45 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
             }
         }
     }
+}
+
+/**
+ * The real-engine checks iOS runs in ObadhEngineIntegrationTests, against the
+ * installed models: casual spellings the learned channel (source 12) fixes, common
+ * words it must never override, and deliberate spellings it must never reach.
+ */
+private fun learnedChannelReport(client: org.unmukto.obadh.engine.ObadhBridgeClient): org.json.JSONObject {
+    val source = org.unmukto.obadh.engine.DetailedCorrection.Source.TRANSLITERATION
+    fun describe(list: List<org.unmukto.obadh.engine.DetailedCorrection>) =
+        org.json.JSONArray(list.map { "${it.text}/${it.source}/${it.confidence ?: "-"}" })
+    val corrected = org.json.JSONObject()
+    for (roman in listOf("valo", "plz", "jonno", "bondu", "banhla", "manus")) {
+        val input = org.unmukto.obadh.engine.RomanInputRules.engineInput(roman)
+        val baseline = client.transliterate(input)
+        val detailed = client.detailedCorrections(input, 8)
+        val top = detailed.firstOrNull { it.text != baseline }
+        corrected.put(roman, org.json.JSONObject()
+            .put("top", top?.text.orEmpty())
+            .put("source", top?.source ?: -1)
+            .put("fires", top != null && org.unmukto.obadh.engine.AutoInsertGate.shouldAutoInsert(client.wordFrequency(baseline), top, false))
+            .put("candidates", describe(detailed)))
+    }
+    val common = org.json.JSONObject()
+    for (roman in listOf("amar", "tumi", "kemon", "bangla", "korchi", "ami")) {
+        val baseline = client.transliterate(roman)
+        val frequency = client.wordFrequency(baseline)
+        val overriding = client.detailedCorrections(roman, 5).filter {
+            it.text != baseline && org.unmukto.obadh.engine.AutoInsertGate.shouldAutoInsert(frequency, it, false)
+        }
+        common.put(roman, org.json.JSONObject().put("baseline_frequency", frequency).put("overriding", describe(overriding)))
+    }
+    val deliberate = org.json.JSONObject()
+    for (roman in listOf("TrYak", "kSh", "praNer", "12", ",")) {
+        deliberate.put(roman, describe(client.detailedCorrections(roman, 8).filter { it.source == source }))
+    }
+    return org.json.JSONObject()
+        .put("translit_fingerprint", client.transliterationFingerprint().toULong().toString())
+        .put("autocorrect_fingerprint", client.autocorrectFingerprint().toULong().toString())
+        .put("autosuggest_fingerprint", client.autosuggestFingerprint().toULong().toString())
+        .put("corrected", corrected).put("common", common).put("deliberate", deliberate)
 }

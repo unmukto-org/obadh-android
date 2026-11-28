@@ -7,9 +7,10 @@ import android.util.AtomicFile
 
 /**
  * Persists the engine-exported personal snapshot. The engine validates the
- * vocabulary fingerprint on import, so a snapshot from a different artifact
- * generation is dropped, never merged: a missing or mismatched file is simply an
- * empty personal dictionary.
+ * vocabulary fingerprint on import, so a snapshot from an unrelated artifact is
+ * dropped, never merged: a missing or mismatched file is simply an empty personal
+ * dictionary. A model that extends an earlier vocabulary (engine 0.10's V4 n-gram)
+ * still accepts snapshots saved on it.
  */
 class PersonalAutosuggestStore(context: Context) {
     private val file = AtomicFile(File(context.applicationContext.filesDir, "personal-autosuggest.bin"))

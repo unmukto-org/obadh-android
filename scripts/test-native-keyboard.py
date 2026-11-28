@@ -78,8 +78,9 @@ def inspect():
 def run():
     shell('ime', 'set', PACKAGE + '/.keyboard.ObadhInputMethodService')
     start()
-    dependency = (pathlib.Path(__file__).resolve().parent.parent / 'rust/obadh-jni/Cargo.toml').read_text()
-    version = re.search(r'obadh_engine = \{ version = "=?([\d.]+)"', dependency).group(1)
+    # The lock file names the engine version for registry and path dependencies alike.
+    lock = (pathlib.Path(__file__).resolve().parent.parent / 'rust/obadh-jni/Cargo.lock').read_text()
+    version = re.search(r'name = "obadh_engine"\nversion = "([\d.]+)"', lock).group(1)
     adb('logcat', '-c')
     command('engine_release_probe', version=version)
     deadline = time.monotonic() + 30
@@ -87,12 +88,47 @@ def run():
         lines = adb('logcat', '-d', '-v', 'raw', '-s', 'ObadhEngineReleaseProbe:I', '*:S').splitlines()
         result = next((json.loads(line) for line in reversed(lines) if line.startswith('{')), None)
         if result is not None:
-            assert result.get('version') == version and result.get('abi') == 2, result
+            assert result.get('version') == version and result.get('abi') == 3, result
             assert result.get('emoticon_literals_preserved'), result
-            print('PASS installed engine version, C ABI v2 and explicit emoticon alternatives', flush=True)
+            print('PASS installed engine version, C ABI v3 and explicit emoticon alternatives', flush=True)
+            # The same artifacts iOS pins (ObadhEngineIntegrationTests): a bump that swaps data fails here.
+            pinned = {'translit_fingerprint': '6498383844262343590',
+                      'autocorrect_fingerprint': '16395964778339222933',
+                      'autosuggest_fingerprint': '10748285845343771082'}
+            for key, value in pinned.items():
+                assert result.get(key) == value, (key, result.get(key))
+            print('PASS model fingerprints match the iOS pins, learned model loaded', flush=True)
+            expected = {'valo': 'ভালো', 'plz': 'প্লিজ', 'jonno': 'জন্য', 'bondu': 'বন্ধু',
+                        'banhla': 'বাংলা', 'manus': 'মানুষ'}
+            for roman, bangla in expected.items():
+                got = result['corrected'][roman]
+                assert got['top'] == bangla and got['source'] == 12 and got['fires'], (roman, got)
+            print('PASS learned channel corrects casual spellings', ', '.join(expected), flush=True)
+            for roman, got in result['common'].items():
+                assert got['baseline_frequency'] > 0 and not got['overriding'], (roman, got)
+            print('PASS common words are never overridden', ', '.join(result['common']), flush=True)
+            for roman, got in result['deliberate'].items():
+                assert not got, (roman, got)
+            print('PASS deliberate spellings never reach the learned channel', ', '.join(result['deliberate']), flush=True)
             break
         assert time.monotonic() < deadline, 'Engine release probe timed out'
         time.sleep(.25)
+    # Personal next-word data saved on the model before engine 0.10 must survive the update.
+    adb('logcat', '-c')
+    command('legacy_snapshot_probe')
+    deadline = time.monotonic() + 30
+    while True:
+        lines = adb('logcat', '-d', '-v', 'raw', '-s', 'ObadhLegacySnapshotProbe:I', '*:S').splitlines()
+        result = next((json.loads(line) for line in reversed(lines) if line.startswith('{')), None)
+        if result is not None:
+            assert result.get('legacy_imported') and result.get('restamped') and result.get('foreign_rejected'), result
+            print('PASS pre-0.10 personal snapshot imports, keeps', ', '.join(result['learned']), 'and is re-stamped', flush=True)
+            break
+        assert time.monotonic() < deadline, 'Legacy snapshot probe timed out'
+        time.sleep(.25)
+    # Spellings kept by an earlier run would mask the correction checks.
+    for kept in ('মানুস', 'ভাল'):
+        command('forget_spelling', word=kept)
     command('configure', **{'obadh.auto_insert': False})
     type_text('ami ')
     expect('আমি ', 'Bangla composition and delimiter')
@@ -109,14 +145,36 @@ def run():
                           ('widget', 'উইজেট'), ('workflow', 'ওয়ার্কফ্লো')):
         start()
         type_text(roman + ' ')
-        expect(bangla + ' ', 'engine 0.9.5 exact loanword ' + roman)
+        expect(bangla + ' ', 'exact loanword ' + roman)
     start()
     type_text('manus ')
-    expect('মানুস ', 'Bangla correction stays opt-in')
+    expect('মানুস ', 'Bangla correction stays off when turned off')
     start()
     command('configure', **{'obadh.auto_insert': True})
     type_text('manus ')
     expect('মানুষ ', 'calibrated Bangla correction')
+
+    # The learned channel (engine 0.10) at space, and the words it must leave alone.
+    command('forget_spelling', word='ভাল')
+    for roman, bangla in (('valo', 'ভালো'), ('plz', 'প্লিজ'), ('jonno', 'জন্য'), ('bondu', 'বন্ধু')):
+        start()
+        type_text(roman + ' ')
+        expect(bangla + ' ', 'learned correction ' + roman)
+    for roman, bangla in (('amar', 'আমার'), ('tumi', 'তুমি'), ('kemon', 'কেমন'),
+                          ('bangla', 'বাংলা'), ('korchi', 'করছি'), ('ami', 'আমি')):
+        start()
+        type_text(roman + ' ')
+        expect(bangla + ' ', 'common word kept ' + roman)
+    # Backspace right after a correction restores the typed word and keeps it.
+    start()
+    type_text('valo ')
+    expect('ভালো ', 'learned correction before undo')
+    command('key', code=-7)
+    expect('ভাল', 'backspace undoes the correction')
+    start()
+    type_text('valo ')
+    expect('ভাল ', 'undone spelling is kept from auto-insert')
+    command('forget_spelling', word='ভাল')
 
     for lang in ('bn', 'en'):
         start(lang)
@@ -267,6 +325,7 @@ def run():
         command('configure', **{'native.always_incognito_mode': False})
 
     # Literal selection and remaining feature regressions.
+    command('forget_spelling', word='মানুস')
     start('bn')
     command('configure', **{'obadh.auto_insert': True})
     type_text('manus')
@@ -279,6 +338,7 @@ def run():
     start('bn')
     type_text('manus ')
     expect('মানুস ', 'manual spelling protection persists')
+    command('forget_spelling', word='মানুস')
     command('configure')
 
     for language in ('bn', 'en'):

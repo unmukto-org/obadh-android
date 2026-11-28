@@ -20,7 +20,7 @@ was reviewed as a rendering or a unit test, not driven on a device.
 |---|---|---|
 | [KI-003](#ki-003) | Merged words after a space (`jukto borrno`) | Fix shipped, not confirmed |
 | [KI-004](#ki-004) | Physical tablet/vendor-inset validation | Emulator Gboard parity measured |
-| [KI-005](#ki-005) | No engine fingerprint pins or real-data calibration tests | Gap |
+| [KI-005](#ki-005) | Engine fingerprint pins and real-data calibration run on the emulator only, not in CI | Gap |
 
 <a id="ki-003"></a>
 
@@ -51,12 +51,16 @@ phones/tablets, including cutouts and gesture/three-button navigation.
 
 <a id="ki-005"></a>
 
-## KI-005: No engine fingerprint pins or real-data calibration tests
+## KI-005: Engine fingerprint pins and real-data calibration run on the emulator only
 
-iOS pins the autocorrect and autosuggest fingerprints and runs the auto-insert
-calibration against the real artifacts, so an engine bump that silently swaps data
-fails loudly. Android has neither: the gate's constants are copied from iOS and
-tested structurally only, and no test loads the native library.
+iOS pins the autocorrect, autosuggest and transliteration fingerprints and runs the
+auto-insert calibration against the real artifacts, so an engine bump that silently
+swaps data fails loudly. Since engine 0.10, `scripts/test-native-keyboard.py` does the
+same on the emulator through the debug probe: it pins all three fingerprints to the
+iOS values and runs the iOS calibration cases (`valo`, `plz`, `jonno`, `bondu`,
+`banhla`, `manus` corrected; common words never overridden; deliberate spellings
+never reach the learned channel). CI still runs only the JVM tests, which check the
+gate structurally and never load the native library.
 
-**Acceptance:** an instrumented test that opens the real artifacts, pins both
-fingerprints, and re-runs the `manus`→মানুষ and `bondu`→বন্ধু calibration cases.
+**Acceptance:** CI runs these checks (an instrumented test or the emulator suite),
+so an engine bump cannot merge without them.

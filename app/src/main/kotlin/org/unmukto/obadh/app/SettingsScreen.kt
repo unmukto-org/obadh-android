@@ -242,8 +242,8 @@ internal fun KeyboardOptionsScreen(screen: AppScreen, prefs: KeyboardPreferences
             }
             AppScreen.Correction -> {
                 PreferenceHeading("Bangla")
-                PrefToggle("Auto-correction", "Replace likely typos when you press space", prefs.autoInsertCorrections) { prefs.autoInsertCorrections = it }
-                PreferenceNote("Tap the quoted spelling to keep your original word. English loanwords still use their Bangla spelling when auto-correction is off.")
+                PrefToggle("Auto-correction", "Insert the word you most likely meant when you press space", prefs.autoInsertCorrections) { prefs.autoInsertCorrections = it }
+                PreferenceNote("Backspace right after a correction puts back what you typed, and Obadh keeps that spelling from then on. Tapping the quoted spelling keeps it too. English loanwords still use their Bangla spelling when auto-correction is off.")
                 PreferenceHeading("English")
                 PrefToggle("Auto-correction", "Correct English spelling when you press space", prefs.englishAutoCorrection) { prefs.englishAutoCorrection = it }
                 PrefToggle("Spelling suggestions", "Show suggestions from the built-in English dictionary", prefs.englishSpelling) { prefs.englishSpelling = it }

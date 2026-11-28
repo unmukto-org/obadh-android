@@ -3,8 +3,9 @@ package org.unmukto.obadh.settings
 import android.content.Context
 
 /**
- * Words the user explicitly kept by tapping their own quoted spelling. These are
- * protected from ordinary auto-insert forever. Bounded and local.
+ * Words the user explicitly kept, by tapping their own quoted spelling or by
+ * undoing a correction with backspace. These are protected from ordinary
+ * auto-insert forever. Bounded and local.
  */
 class LearnedWordStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("obadh_learned", Context.MODE_PRIVATE)
@@ -19,6 +20,11 @@ class LearnedWordStore(context: Context) {
         if (cache.size >= MAX) cache.remove(cache.first())
         cache.add(word)
         prefs.edit().putStringSet(KEY, cache.toSet()).apply()
+    }
+
+    @Synchronized
+    fun forget(word: String) {
+        if (cache.remove(word)) prefs.edit().putStringSet(KEY, cache.toSet()).apply()
     }
 
     @Synchronized

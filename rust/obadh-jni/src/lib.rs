@@ -1,4 +1,4 @@
-//! JNI shim over the Obadh engine's C ABI (v2), the Android counterpart of
+//! JNI shim over the Obadh engine's C ABI (v3), the Android counterpart of
 //! obadh-ios's `ObadhBridge`.
 //!
 //! Same contract as iOS: UTF-8 buffers and packed little-endian records cross
@@ -10,7 +10,7 @@
 use std::ptr;
 
 use jni::objects::{JByteArray, JClass};
-use jni::sys::{jbyteArray, jint, jlong};
+use jni::sys::{jboolean, jbyteArray, jint, jlong, JNI_FALSE, JNI_TRUE};
 use jni::JNIEnv;
 use obadh_engine::cabi;
 
@@ -132,6 +132,36 @@ pub extern "system" fn Java_org_unmukto_obadh_engine_ObadhNative_autocorrectFing
     handle: jlong,
 ) -> jlong {
     unsafe { cabi::obadh_autocorrect_fingerprint(handle as *const _) as jlong }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_unmukto_obadh_engine_ObadhNative_autocorrectLoadTransliteration(
+    env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+    path: JByteArray,
+) -> jboolean {
+    if handle == 0 {
+        return JNI_FALSE;
+    }
+    let path = input(&env, &path);
+    let loaded = unsafe {
+        cabi::obadh_autocorrect_load_transliteration(handle as *mut _, path.as_ptr(), path.len())
+    };
+    if loaded {
+        JNI_TRUE
+    } else {
+        JNI_FALSE
+    }
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_unmukto_obadh_engine_ObadhNative_autocorrectTransliterationFingerprint(
+    _env: JNIEnv,
+    _class: JClass,
+    handle: jlong,
+) -> jlong {
+    unsafe { cabi::obadh_autocorrect_transliteration_fingerprint(handle as *const _) as jlong }
 }
 
 #[no_mangle]

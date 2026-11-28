@@ -4,17 +4,39 @@ All notable changes. Dates are 2026-10-07 unless stated. A release is an
 annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 ([docs/build-and-release.md](docs/build-and-release.md#releasing)).
 
-## Unreleased
+## v0.3.0 (unreleased)
 
+- Engine 0.10.0 through C ABI v3. Its learned transliteration model (`translit.bin`,
+  3.6 MB) lifts top-3 Bangla suggestion accuracy on the engine's open benchmark from
+  67.6 to 95.1% on human-typed Wikipedia sentences and from 59.4 to 93.0% on casual
+  social media text.
+- Auto-correction applies the learned channel at confidence 900, or below it through
+  the rare-baseline frequency rule: `valo`, `plz`, `jonno` and `bondu` become ভালো,
+  প্লিজ, জন্য and বন্ধু at space; common words such as `amar` and `tumi` stay, and
+  deliberate spellings (`TrYak`, `kSh`) never reach it.
+- New next-word model: one smoothed probability scale for every context, colloquial
+  sentences added; top-1 on casual comments rises from 3.6 to 9.1%. Personal
+  predictions saved on the old model still import.
+- The engine never offers slurs and vulgar words as suggestions or next words.
+- Bangla auto-correction is on by default; a stored choice is kept.
+- Backspace right after a correction or an exact loanword restores what you typed,
+  and that spelling is kept from auto-correction from then on.
 - Target Android 16 (API 36), which Google Play requires for new apps and updates.
 - Google Play builds (`-PplayStore`) leave out the optional swipe-library download,
-  because Play does not allow downloading native code; they name the gestures screen
-  Gestures. GitHub builds keep the download. Release app bundles require `-PplayStore`.
-- The Privacy screen links the published privacy policy, and settings search finds it.
-- Fixed the touch and appearance regressions, which still expected the long-press
-  language picker on space and the old theme names.
+  which Play does not allow, and call the gestures screen Gestures. GitHub builds
+  keep the download. Release app bundles require `-PplayStore`.
+- The Privacy screen links the published privacy policy; settings search finds it.
+- About › Obadh Engine credits the training data of the transliteration and
+  next-word models and the safety list's sources, with their license texts.
 - Added Google Play listing drafts, store images, Data safety answers and the KLIPY
   production checklist in [docs/play-store](docs/play-store/README.md).
+- The emulator suite pins the three model fingerprints to the iOS values, runs the
+  iOS real-data correction cases and imports a pre-0.10 personal snapshot. Fixed the
+  touch and appearance tests, which still expected the long-press language picker on
+  space and the old theme names.
+- The release APK grows by 9.2 MB (24.3 to 33.4 MB): 7.0 MB for the larger, less
+  compressible next-word model and 2.3 MB for the transliteration model. Installed
+  apps use 6.8 MB more once the models are extracted.
 
 ## v0.2.5 — 2026-10-28
 
