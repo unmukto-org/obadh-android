@@ -90,9 +90,6 @@ internal fun SettingsScreen(state: KeyboardState, onOpen: (AppScreen) -> Unit) {
         CategoryRow("Theme", null, helium314.keyboard.latin.R.drawable.obadh_ic_palette) { onOpen(AppScreen.Appearance) }
         CategoryRow("Corrections & suggestions", null, helium314.keyboard.latin.R.drawable.obadh_ic_spellcheck) { onOpen(AppScreen.Correction) }
         CategoryRow(AppScreen.Gestures.title, null, helium314.keyboard.latin.R.drawable.obadh_ic_swipe) { onOpen(AppScreen.Gestures) }
-        CategoryRow("Voice typing", "Available in the next release", helium314.keyboard.latin.R.drawable.obadh_ic_mic) {
-            android.widget.Toast.makeText(context, "Voice typing will be available in the next release", android.widget.Toast.LENGTH_SHORT).show()
-        }
         CategoryRow("Clipboard", null, helium314.keyboard.latin.R.drawable.obadh_ic_content_paste) { onOpen(AppScreen.Clipboard) }
         CategoryRow("Text shortcuts", null, helium314.keyboard.latin.R.drawable.obadh_ic_book) { onOpen(AppScreen.Shortcuts) }
         CategoryRow("GIFs & stickers", null, helium314.keyboard.latin.R.drawable.obadh_ic_sticker) {

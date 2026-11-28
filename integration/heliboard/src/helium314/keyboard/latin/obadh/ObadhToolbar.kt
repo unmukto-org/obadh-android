@@ -17,12 +17,12 @@ import android.view.Gravity
 import helium314.keyboard.keyboard.KeyboardElement
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
-import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.SuggestedWords
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
@@ -43,9 +43,8 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
     private val container = strip.findViewById<View>(R.id.toolbar_container)
     private val candidates = strip.findViewById<View>(R.id.suggestions_strip)
     private val grid = strip.findViewById<ImageButton>(R.id.suggestions_strip_toolbar_key)
-    private val voice = strip.findViewById<ImageButton>(R.id.obadh_voice_placeholder)
+    private val voice = strip.findViewById<ImageButton>(R.id.obadh_voice)
     private var menu: PopupWindow? = null
-    private var toast: Toast? = null
     private var homeNormallyVisible = true
     private var sensitive = false
     private val hidden = linkedSetOf<String>()
@@ -75,7 +74,7 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         voice.imageTintList = ColorStateList.valueOf(text)
         // The circle is 36dp inside a 48dp touch target, including at large font sizes.
         voice.background = android.graphics.drawable.InsetDrawable(ripple(this@ObadhToolbar.colors.get(ColorType.KEY_BACKGROUND)), dp(6))
-        voice.setOnClickListener { voiceNotice() }
+        voice.setOnClickListener { startVoiceInput() }
         strip.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_ -> compact() }
         strip.post { compact() }
         strip.findViewById<View>(R.id.pinned_keys).isVisible = false
@@ -89,9 +88,13 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         }
     }
 
-    private fun voiceNotice() {
-        toast?.cancel()
-        toast = Toast.makeText(context, "Voice typing will be available in the next release", Toast.LENGTH_SHORT).also { it.show() }
+    /** Android's own voice input (for example Google voice typing), when one is installed. */
+    private val voiceAvailable get() = !sensitive && RichInputMethodManager.getInstance().isShortcutImeReady
+
+    private fun startVoiceInput() {
+        var c: android.content.Context? = context
+        while (c is android.content.ContextWrapper && c !is android.inputmethodservice.InputMethodService) c = c.baseContext
+        (c as? android.inputmethodservice.InputMethodService)?.let { RichInputMethodManager.getInstance().switchToShortcutIme(it) }
     }
     // Preserve >=48dp targets in floating/one-handed keyboards. Secondary controls
     // remain available in the existing tools surface, without a scrolling home row.
@@ -99,8 +102,8 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         if(strip.width<=0)return
         hidden.clear()
         for(i in 0 until home.childCount)home.getChildAt(i).isVisible=true
-        voice.isVisible=!sensitive
-        var count=home.childCount+(if(sensitive)0 else 2)
+        voice.isVisible=voiceAvailable
+        var count=home.childCount+(if(sensitive)0 else 1)+(if(voiceAvailable)1 else 0)
         val capacity=(strip.width/dp(48)).coerceAtLeast(1)
         if(count>capacity) {
             for(label in listOf("Settings","Theme")) {
@@ -139,7 +142,7 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         container.isVisible = showHome
         candidates.isVisible = !showHome
         grid.isVisible = !sensitive
-        voice.isVisible = !sensitive
+        voice.isVisible = voiceAvailable
         for (label in listOf("Stickers", "GIFs")) home.findViewWithTag<View>(label)?.apply {
             isEnabled = !sensitive && ObadhExtensions.current?.onlineMediaAllowed == true && ObadhExtensions.current?.onlineMediaSupported == true
             alpha = if (isEnabled) 1f else .38f
@@ -189,7 +192,7 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
             Tool("Next language",icon=R.drawable.obadh_ic_language,action={ send(KeyCode.LANGUAGE_SWITCH) }),Tool("Undo",ToolbarKey.UNDO))
         if("Settings" in hidden)tools.add(Tool("Settings",icon=R.drawable.obadh_ic_settings,action={ open("org.unmukto.obadh.app.MainActivity") }))
         if("Theme" in hidden)tools.add(Tool("Theme",icon=R.drawable.obadh_ic_palette,action={ open("org.unmukto.obadh.app.ThemeActivity") }))
-        if("Voice typing" in hidden)tools.add(Tool("Voice typing",icon=R.drawable.obadh_ic_mic,action={ voiceNotice() }))
+        if("Voice typing" in hidden)tools.add(Tool("Voice typing",icon=R.drawable.obadh_ic_mic,action={ startVoiceInput() }))
         if("Clipboard" in hidden)tools.add(Tool("Clipboard",ToolbarKey.CLIPBOARD,icon=R.drawable.obadh_ic_assignment))
         if("Numbers" in hidden)tools.add(Tool("Numbers",ToolbarKey.NUMPAD,icon=R.drawable.obadh_ic_numpad))
         for((label,gifs) in listOf("Stickers" to false,"GIFs" to true))if(label in hidden && ObadhExtensions.current?.onlineMediaAllowed==true && ObadhExtensions.current?.onlineMediaSupported==true)
@@ -250,5 +253,5 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         return result
     }
 
-    fun close() { menu?.dismiss(); menu = null; toast?.cancel() }
+    fun close() { menu?.dismiss(); menu = null }
 }

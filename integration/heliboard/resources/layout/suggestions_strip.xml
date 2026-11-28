@@ -18,7 +18,7 @@
             android:gravity="center" android:visibility="gone" />
         <LinearLayout android:id="@+id/pinned_keys" android:layout_width="0dp"
             android:layout_height="match_parent" android:visibility="gone" />
-        <ImageButton android:id="@+id/obadh_voice_placeholder" android:layout_width="48dp"
+        <ImageButton android:id="@+id/obadh_voice" android:layout_width="48dp"
             android:layout_height="match_parent" android:scaleType="center"
             android:contentDescription="Voice typing" android:background="@android:color/transparent" />
     </LinearLayout>

@@ -31,7 +31,8 @@ def run(languages=('bn','en')):
     for language in languages:
         start(language);home=controls()
         media='Stickers' in home
-        expected=['Keyboard tools']+(['Stickers','GIFs'] if media else [])+['Clipboard','Numbers','Settings','Theme','Voice typing']
+        voice='Voice typing' in home
+        expected=['Keyboard tools']+(['Stickers','GIFs'] if media else [])+['Clipboard','Numbers','Settings','Theme']+(['Voice typing'] if voice else [])
         assert list(home)==expected,home
         if media: assert not home['Stickers']['enabled'] and not home['GIFs']['enabled'],home
         tap('Keyboard tools');grid=controls()
@@ -70,9 +71,12 @@ def run(languages=('bn','en')):
         print('PASS clipboard, comma tap and emoji hold',language,flush=True)
         start(language);tap('Theme')
         assert any(x.get('text')=='My themes' for x in n.screen().iter('node'))
-        start(language);tap('Voice typing')
-        assert 'Voice typing will be available in the next release' in n.shell('dumpsys','notification')
-        print('PASS private theme destination and microphone placeholder',language,flush=True)
+        if voice:
+            # The microphone hands over to the system's voice input method.
+            start(language);tap('Voice typing')
+            assert n.PACKAGE not in n.shell('settings','get','secure','default_input_method')
+            n.shell('ime','set',n.PACKAGE+'/.keyboard.ObadhInputMethodService')
+        print('PASS private theme destination and microphone',('handover' if voice else 'hidden without a voice input method'),language,flush=True)
         start(language,field='password');private=controls()
         assert 'Keyboard tools' not in private and 'Voice typing' not in private,private
         assert not private['Clipboard']['enabled'],private
