@@ -199,7 +199,8 @@ disclosure. Review light/dark mode and large system text; preference rows must
 grow with wrapped labels rather than overlap. The 2026-10-09 review used the
 Android 15 ARM64 emulator at normal and 150% font size. Android 17 device
 behavior remains unverified; compile SDK 37.0 supports the current Material
-library while target SDK stays at 35.
+library. Target SDK is 36, the level Google Play requires for new apps and updates
+since 31 August 2026.
 
 1. Enable and select Obadh; the app's banner and setup screen update on their own
    when you choose it in the picker.

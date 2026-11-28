@@ -58,7 +58,7 @@ android {
     defaultConfig {
         applicationId = "org.unmukto.obadh"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 7
         versionName = "0.2.5"
         // Provenance shown in About: lets you tell what is actually installed.
