@@ -26,6 +26,13 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 - Bangla auto-correction is on by default; a stored choice is kept.
 - Backspace right after a correction or an exact loanword restores what you typed,
   and that spelling is kept from auto-correction from then on.
+- Touch accuracy, measured against Gboard with real touches: a touch just above the
+  top row or at the very edge of the screen types the key beside it (the strip above
+  the top row used to pick a suggestion); a space press that drifts sideways still
+  types a space unless it reaches the language slide; a backspace press that drifts
+  deletes one character and keeps repeating, and the delete slide starts after 30 dp
+  to the left; with swipe typing on, a word that starts on C or X is no longer taken
+  over by the clipboard slide.
 - Target Android 16 (API 36), which Google Play requires for new apps and updates.
 - Google Play builds (`-PplayStore`) leave out the optional swipe-library download,
   which Play does not allow, and call the gestures screen Gestures. GitHub builds

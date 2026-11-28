@@ -88,7 +88,15 @@ overlapping pointers through the debug probe's `touch` command, which dispatches
 `MotionEvent`s to the key view. `adb shell input` cannot overlap two fingers or hold a
 timing; this can, so two-thumb rollover, drift during a press and hold durations are
 replayed exactly. The checks cover rollover order with either finger lifting first, a
-three-key roll and a space rolled between two letters.
+three-key roll and a space rolled between two letters; touches in the padding at the
+screen edges and above the top row (once more with a real `input tap`); a space press
+that drifts 12 dp or 30 dp without reaching the language slide, and the 70 dp slide that
+still switches language; a backspace press drifting 15 dp right or 20 dp left, the 52 dp
+delete slide and key repeat after a drift; and, when the swipe decoder is installed, a
+Bangla glide that starts on C after a 200 ms dwell. `ObadhTouchPolicyTest` (8 JVM checks
+in `:keyboard`) covers the same rules without an emulator. The reference behaviour was
+measured on the installed Gboard 18.4.1 with real taps and swipes; wide tablet margins
+stay dead beyond 10 dp, as they do there.
 The same guide includes the touch-only optimized APK smoke test with an independent
 recipient, covering both word-glide languages and media handoff without debug probes.
 
