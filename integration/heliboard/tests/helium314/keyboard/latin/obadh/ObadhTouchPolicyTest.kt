@@ -62,4 +62,13 @@ class ObadhTouchPolicyTest {
         assertEquals(-1, (start - 4 * step + 1 - origin) / step)
         assertEquals(-2, (start - 4 * step - origin) / step)
     }
+
+    @Test fun aGlideFromCOrXIsNeverTheClipboardSlide() {
+        // Swipe typing off: the held-key slide works as before.
+        assertEquals(true, ObadhTouchPolicy.clipboardSlideAllowed(armed = true, inGesture = false, detectingGesture = false))
+        // Swipe typing on: this pointer may become a word, whether or not the decoder has started.
+        assertEquals(false, ObadhTouchPolicy.clipboardSlideAllowed(armed = true, inGesture = false, detectingGesture = true))
+        assertEquals(false, ObadhTouchPolicy.clipboardSlideAllowed(armed = true, inGesture = true, detectingGesture = false))
+        assertEquals(false, ObadhTouchPolicy.clipboardSlideAllowed(armed = false, inGesture = false, detectingGesture = false))
+    }
 }

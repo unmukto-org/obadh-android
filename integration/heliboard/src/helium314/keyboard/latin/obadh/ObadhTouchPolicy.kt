@@ -49,4 +49,12 @@ object ObadhTouchPolicy {
      */
     @JvmStatic
     fun deleteSlideOrigin(startX: Int, step: Int): Int = startX - (DELETE_SLIDE_START_STEPS - 1) * step
+
+    /**
+     * Sliding off a held X or C selects text only when the slide cannot be the start of a glide:
+     * with swipe typing on, a slide from a letter belongs to the word decoder, as on Gboard.
+     */
+    @JvmStatic
+    fun clipboardSlideAllowed(armed: Boolean, inGesture: Boolean, detectingGesture: Boolean): Boolean =
+        armed && !inGesture && !detectingGesture
 }

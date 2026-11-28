@@ -822,6 +822,13 @@ def apply(main, replace):
         '            }\n'
         '            int steps = (x - mStartX) / sPointerStep;')
 
+    # With swipe typing on, a slide that starts on C or X is the start of a word (chai, cholo,
+    # chele). A short dwell before moving turned it into the clipboard slide and the word was lost.
+    replace(tracker,
+        '        if (mObadhClipArmed && mCurrentKey != null && !sInGesture && onObadhClipboardMove(x, y, eventTime)) return;\n',
+        '        if (' + policy + '.clipboardSlideAllowed(mObadhClipArmed, sInGesture, mIsDetectingGesture)\n'
+        '                && mCurrentKey != null && onObadhClipboardMove(x, y, eventTime)) return;\n')
+
     # With Bangla selected the QWERTY number row, and the hints on the top letter row, show Bangla
     # digits. The latin digit stays on a long press (the number row keeps it as a popup).
     replace(main / 'assets/locale_key_texts/bn-BD.txt', '[popup_keys]\n',

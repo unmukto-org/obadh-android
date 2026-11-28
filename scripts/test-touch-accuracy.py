@@ -128,6 +128,24 @@ def run():
     play(slide(0, delete, 15 * dp, duration=80)[:-1] + [(900, 'u', 0, delete[0] + 15 * dp, delete[1])])
     assert len(n.text()) < 4, n.inspect()
     print('PASS Holding backspace keeps repeating after a drift to the right', flush=True)
+
+    # Swipe typing (when its decoder is installed): a word that starts on C survives a dwell.
+    n.start('bn')
+    if n.inspect()['controls']['bangla_gesture']:
+        letters = layout([ord(c) for c in 'chai'])
+        for dwell in (0, 200):
+            n.start('bn')
+            path = [letters[ord(c)] for c in 'chai']
+            steps, at = [(0, 'd', 0, *path[0])], dwell
+            for start, end in zip(path, path[1:]):
+                for part in range(1, 7):
+                    steps.append((at + 110 * part // 6, 'm', 0, start[0] + (end[0] - start[0]) * part / 6,
+                                  start[1] + (end[1] - start[1]) * part / 6))
+                at += 110
+            play(steps + [(at + 20, 'u', 0, *path[-1])])
+            n.expect('ছাই', f'Bangla glide from C after a {dwell} ms dwell')
+    else:
+        print('SKIP Bangla glide from C: enable Swipe typing and finish its download first', flush=True)
     n.command('configure')
     print('Touch accuracy regressions passed.', flush=True)
 
