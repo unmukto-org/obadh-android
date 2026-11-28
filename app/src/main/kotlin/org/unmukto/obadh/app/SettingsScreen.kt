@@ -32,7 +32,7 @@ import org.unmukto.obadh.settings.KeyboardState
 
 internal enum class AppScreen(val title: String) {
     Settings("Obadh settings"), Preferences("Preferences"), Appearance("Theme"), Languages("Languages"), Correction("Corrections & suggestions"),
-    Gestures("Glide typing"), Clipboard("Clipboard"), Emoji("Emoji"),
+    Gestures(if (helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) "Glide typing" else "Gestures"), Clipboard("Clipboard"), Emoji("Emoji"),
     Shortcuts("Text shortcuts"), Privacy("Privacy"), About("About"), Advanced("Advanced"), Learn("Learn to type"),
 }
 
@@ -89,10 +89,7 @@ internal fun SettingsScreen(state: KeyboardState, onOpen: (AppScreen) -> Unit) {
         CategoryRow("Preferences", null, helium314.keyboard.latin.R.drawable.obadh_ic_tune) { onOpen(AppScreen.Preferences) }
         CategoryRow("Theme", null, helium314.keyboard.latin.R.drawable.obadh_ic_palette) { onOpen(AppScreen.Appearance) }
         CategoryRow("Corrections & suggestions", null, helium314.keyboard.latin.R.drawable.obadh_ic_spellcheck) { onOpen(AppScreen.Correction) }
-        CategoryRow("Glide typing", null, helium314.keyboard.latin.R.drawable.obadh_ic_swipe) { onOpen(AppScreen.Gestures) }
-        CategoryRow("Voice typing", "Available in the next release", helium314.keyboard.latin.R.drawable.obadh_ic_mic) {
-            android.widget.Toast.makeText(context, "Voice typing will be available in the next release", android.widget.Toast.LENGTH_SHORT).show()
-        }
+        CategoryRow(AppScreen.Gestures.title, null, helium314.keyboard.latin.R.drawable.obadh_ic_swipe) { onOpen(AppScreen.Gestures) }
         CategoryRow("Clipboard", null, helium314.keyboard.latin.R.drawable.obadh_ic_content_paste) { onOpen(AppScreen.Clipboard) }
         CategoryRow("Text shortcuts", null, helium314.keyboard.latin.R.drawable.obadh_ic_book) { onOpen(AppScreen.Shortcuts) }
         CategoryRow("GIFs & stickers", null, helium314.keyboard.latin.R.drawable.obadh_ic_sticker) {

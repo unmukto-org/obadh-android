@@ -48,6 +48,15 @@ if (klipyTesting && gradle.startParameter.taskNames.any { it.contains("Release",
     require(project.hasProperty("debugSign")) { "Testing KLIPY release builds require -PdebugSign" }
 }
 
+// Google Play builds (-PplayStore) leave out the optional swipe-library download, which Play's
+// Device and Network Abuse policy forbids, and never carry a KLIPY testing key. Only Play takes
+// app bundles, so a bundle must be a Play build. See docs/play-store/README.md.
+val playStore = providers.gradleProperty("playStore").isPresent
+require(!playStore || !klipyTesting) { "Google Play builds cannot use the KLIPY testing key" }
+if (gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) && it.contains("Release", ignoreCase = true) }) {
+    require(playStore) { "Release app bundles are for Google Play: add -PplayStore" }
+}
+
 android {
     ndkVersion = "27.0.12077973"
     namespace = "org.unmukto.obadh"
@@ -58,7 +67,7 @@ android {
     defaultConfig {
         applicationId = "org.unmukto.obadh"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 7
         versionName = "0.2.5"
         // Provenance shown in About: lets you tell what is actually installed.
@@ -66,6 +75,7 @@ android {
         buildConfigField("String", "BUILD_TIME", "\"${buildTimeUtc()}\"")
         buildConfigField("String", "KLIPY_APP_KEY", "\"$klipyKey\"")
         buildConfigField("boolean", "KLIPY_TESTING", klipyTesting.toString())
+        buildConfigField("boolean", "PLAY_STORE", playStore.toString())
         // Engine ships as per-ABI .so under src/main/jniLibs (scripts/build-rust-android.sh).
         // Match the native keyboard module; don't ship ABIs missing its Latin JNI library.
         ndk { abiFilters += "arm64-v8a" }

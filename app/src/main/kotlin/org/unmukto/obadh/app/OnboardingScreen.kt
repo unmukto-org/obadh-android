@@ -53,8 +53,10 @@ fun OnboardingScreen(state: KeyboardState, prefs: KeyboardPreferences, onFinish:
         if (!state.selected) {
             FilledTonalButton(onClick = { showKeyboardPicker(context) }, enabled = state.enabled, modifier = Modifier.padding(horizontal = 16.dp)) { Text("Choose keyboard") }
         }
-        PreferenceHeading("Optional")
-        SwipeTypingPreference()
+        if (helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) {
+            PreferenceHeading("Optional")
+            SwipeTypingPreference()
+        }
         if (state.ready) {
             Column(Modifier.padding(16.dp)) {
                 OutlinedTextField(sample, { sample = it }, label = { Text("Try your keyboard") },
@@ -63,7 +65,7 @@ fun OnboardingScreen(state: KeyboardState, prefs: KeyboardPreferences, onFinish:
                 Button(onClick = onFinish) { Text("Open settings") }
             }
         } else {
-            PreferenceNote("Android shows a warning for every keyboard because keyboards can read typed text. Obadh processes typing on your device. Network access is used only when you request the optional swipe-typing download.")
+            PreferenceNote("Android shows a warning for every keyboard because keyboards can read typed text. Obadh processes typing on your device. It uses the network only for features you turn on yourself, such as GIF and sticker search.")
             TextButton(onClick = onFinish, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Set up later") }
         }
     }

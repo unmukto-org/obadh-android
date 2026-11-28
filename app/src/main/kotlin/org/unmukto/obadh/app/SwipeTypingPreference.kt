@@ -19,6 +19,8 @@ import org.unmukto.obadh.swipe.*
 /** Shared setup/settings flow. Switching on requests the optional dependency once. */
 @Composable
 fun SwipeTypingPreference() {
+    // Google Play builds do not offer the downloaded library at all.
+    if (!helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) return
     if (Binaries.forDevice() == null) {
         PreferenceItem(content = { Text("Swipe typing") },
             supportingContent = { Text("Swipe typing isn't available on this device yet.") })

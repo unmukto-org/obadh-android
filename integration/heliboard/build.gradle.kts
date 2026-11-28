@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 val upstream = rootProject.file(".upstream/heliboard/app/src/main")
+// Google Play builds (-PplayStore) never download or load the optional swipe library: Play's
+// Device and Network Abuse policy forbids executable code from sources other than Google Play.
+val playStore = providers.gradleProperty("playStore").isPresent
 android {
     namespace = "helium314.keyboard.latin"
     compileSdk { version = release(37) }
@@ -19,6 +22,7 @@ android {
         buildConfigField("String", "APPLICATION_ID", "\"org.unmukto.obadh\"")
         buildConfigField("String", "VERSION_NAME", "\"0.2.0\"")
         buildConfigField("int", "VERSION_CODE", "2")
+        buildConfigField("boolean", "DOWNLOADED_SWIPE_LIBRARY", (!playStore).toString())
         consumerProguardFiles("consumer-rules.pro")
     }
     buildFeatures { viewBinding = true; buildConfig = true; compose = true }

@@ -174,6 +174,15 @@ installed over each other; uninstall one first, which clears its settings.
 Verify a signature with `$ANDROID_HOME/build-tools/<version>/apksigner verify
 --print-certs <apk>`.
 
+## Google Play
+
+Google Play builds take `-PplayStore`: it leaves out the swipe-library download, which
+Play's Device and Network Abuse policy does not allow, and Gradle refuses a release app
+bundle without it. `./gradlew :app:bundleRelease -PplayStore` writes
+`app/build/outputs/bundle/release/app-release.aab`, signed with `keystore.properties`
+as the upload key when present. Requirements, signing choices, listing, Data safety
+answers and the owner checklist are in [play-store/README.md](play-store/README.md).
+
 ## CI and releases
 
 Two GitHub Actions workflows live in `.github/workflows/`.

@@ -66,13 +66,14 @@ def run():
     assert n.text() == 'আমি', n.inspect()
     print('PASS actual Bangla key taps and globe preserve composition', flush=True)
 
+    # Since 0.2.4 holding space moves the cursor; the picker lives on the globe key only.
     keys = positions([32,-227])
-    x,y = keys[32]
+    x,y = keys[-227]
     n.shell('input', 'swipe', x,y,x,y,800)
     assert any(x.get('text') == 'Change language' for x in n.screen().iter('node'))
     choose('বাংলা · Obadh')
     assert n.inspect()['controls']['locale'] == 'bn', n.inspect()
-    print('PASS long-space native language picker', flush=True)
+    print('PASS long-press globe native language picker', flush=True)
 
     keys = positions([32])
     x,y = keys[32]

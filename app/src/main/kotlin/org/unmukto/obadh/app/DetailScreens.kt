@@ -136,6 +136,9 @@ private fun ValueRow(title: String, value: String) {
     PreferenceItem(content = { Text(title) }, supportingContent = { Text(value) })
 }
 
+/** The policy Google Play links to; the store listing and this screen must name the same page. */
+const val PRIVACY_POLICY_URL = "https://obadh.unmukto.org/privacy/"
+
 @Composable
 fun PrivacyScreen(onBack: () -> Unit) {
     val context = LocalContext.current
@@ -144,11 +147,18 @@ fun PrivacyScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     SettingsScaffold("Privacy", onBack, snackbar = snackbar) {
         PreferenceHeading("On-device processing")
-        PreferenceNote("Transliteration, autocorrect, suggestions and emoji search work on your device. Ordinary typing, surrounding editor text and clipboard data are never sent to KLIPY. Optional online GIF/sticker searches and accepted shares go to KLIPY only after you enable the feature, using a random identifier for this installation. Online media is unavailable in password and incognito fields. Swipe-typing downloads use the network only when requested.")
+        PreferenceNote("Transliteration, autocorrect, suggestions and emoji search work on your device. Ordinary typing, surrounding editor text and clipboard data are never sent to KLIPY. Optional online GIF/sticker searches and accepted shares go to KLIPY only after you enable the feature, using a random identifier for this installation. Online media is unavailable in password and incognito fields." +
+            if (helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) " Swipe-typing downloads use the network only when requested." else "")
         PreferenceHeading("Stored data")
         PreferenceNote("Obadh stores learned words, recent emoji, text shortcuts, clipboard history and an optional resized keyboard photo in private storage. GIF/sticker recents retain references and a bounded thumbnail cache; original animations are fetched for each send and are never written to disk. Clear local media recents from GIFs & stickers settings. Clipboard collection excludes password fields, incognito mode and items marked sensitive.")
         PreferenceHeading("Keyboard access")
         PreferenceNote("Android warns that any keyboard can read what you type. Obadh uses this access to enter and correct text, with all processing on your device.")
+        PreferenceItem(
+            content = { Text("Privacy policy") },
+            supportingContent = { Text("obadh.unmukto.org/privacy") },
+            onClick = { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(PRIVACY_POLICY_URL))) },
+            highlightKey = "Privacy policy",
+        )
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         PreferenceItem(
             content = { Text("Delete learned words", color = MaterialTheme.colorScheme.error) },
