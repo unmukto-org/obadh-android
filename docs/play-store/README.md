@@ -199,10 +199,11 @@ All on the `obadh-api35` emulator (Android 15, arm64), app targeting API 36.
   restarts, stays selected and keeps typing). The Swipe typing row and onboarding
   section are absent and the screen reads Gestures.
 
-Not verified here: a 16 KB page-size kernel, and Android 16 itself. The API 36.1
-system images (both `google_apis` and `google_apis_ps16k`) do not start on this Mac:
-the emulator reports that HVF is unavailable for them and falls back to a software
-CPU that never finishes booting. Play's pre-launch report (real devices, including
+Not verified here: a 16 KB page-size kernel, and Android 16 or later itself. The API
+36.1 (`google_apis`, `google_apis_ps16k`) and API 37 system images do not start on this
+Mac (macOS 27, emulator 37.2.12): the emulator reports that HVF is unavailable for
+them, even with no other emulator running, and falls back to a software CPU that never
+finishes booting. The API 35 image runs normally. Play's pre-launch report (real devices, including
 Android 16) and a Pixel 8 or later with the 16 KB developer option are the remaining
 ways to check. The app does not override `onBackPressed` or opt out of edge-to-edge,
 so the API 36 back and edge-to-edge changes should not affect it, but that is an
