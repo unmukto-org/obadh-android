@@ -93,6 +93,8 @@ internal object SettingsIndex {
         entry("Online GIFs & stickers", "Search KLIPY from the keyboard", null, keywords = "gif sticker klipy media"),
         entry("Clear local recents & thumbnails", "Remove recent GIF and sticker references", null, keywords = "delete cache"),
 
+        entry("Privacy policy", "The published privacy policy for Obadh", AppScreen.Privacy, keywords = "data collection klipy"),
+
         // About
         entry("Build details", "Version and build information", AppScreen.About, keywords = "version copy"),
     ).filter { it.title != "Swipe typing" || helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed() }

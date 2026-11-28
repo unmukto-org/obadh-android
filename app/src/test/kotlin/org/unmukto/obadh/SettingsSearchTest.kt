@@ -37,6 +37,12 @@ class SettingsSearchTest {
             hits.filter { it.title == "Auto-correction" }.map { it.path }.toSet())
     }
 
+    /** Google Play requires the policy to be reachable inside the app, not only on the listing. */
+    @Test fun privacyPolicyIsFindableAndPublic() {
+        assertEquals(AppScreen.Privacy, searchSettings("privacy policy").first().screen)
+        assertTrue(org.unmukto.obadh.app.PRIVACY_POLICY_URL.startsWith("https://obadh.unmukto.org/"))
+    }
+
     @Test fun mediaSettingsOpenTheirOwnActivity() {
         assertNull(searchSettings("klipy").first { it.title == "Online GIFs & stickers" }.screen)
     }
