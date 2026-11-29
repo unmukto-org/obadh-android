@@ -33,6 +33,7 @@ internal object SettingsIndex {
         entry("Clipboard", "Clipboard history", AppScreen.Clipboard, keywords = "copy paste"),
         entry("Text shortcuts", "Expand short phrases as you type", AppScreen.Shortcuts, keywords = "snippet expansion abbreviation macro"),
         entry("Emoji", "Emoji search language", AppScreen.Emoji),
+        entry("Voice typing", "Speak Bangla; recognized on this device", AppScreen.Voice, keywords = "microphone mic dictation dictate speech speak talk model download"),
         entry("Privacy", "On-device processing and stored data", AppScreen.Privacy, keywords = "data delete security"),
         entry("About", "Version, licenses and acknowledgments", AppScreen.About, keywords = "version build license open source klipy engine"),
         entry("Advanced settings", "Additional controls and input behavior", AppScreen.Advanced, keywords = "more"),

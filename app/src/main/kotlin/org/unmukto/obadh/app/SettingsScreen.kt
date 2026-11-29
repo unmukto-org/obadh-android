@@ -33,7 +33,7 @@ import org.unmukto.obadh.settings.KeyboardState
 internal enum class AppScreen(val title: String) {
     Settings("Obadh settings"), Preferences("Preferences"), Appearance("Theme"), Languages("Languages"), Correction("Corrections & suggestions"),
     Gestures(if (helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) "Glide typing" else "Gestures"), Clipboard("Clipboard"), Emoji("Emoji"),
-    Shortcuts("Text shortcuts"), Privacy("Privacy"), About("About"), Advanced("Advanced"), Learn("Learn to type"),
+    Shortcuts("Text shortcuts"), Voice("Voice typing"), Privacy("Privacy"), About("About"), Advanced("Advanced"), Learn("Learn to type"),
 }
 
 /** A Gboard-style category index. Power-user controls are in the overflow menu. */
@@ -92,6 +92,8 @@ internal fun SettingsScreen(state: KeyboardState, onOpen: (AppScreen) -> Unit) {
         CategoryRow(AppScreen.Gestures.title, null, helium314.keyboard.latin.R.drawable.obadh_ic_swipe) { onOpen(AppScreen.Gestures) }
         CategoryRow("Clipboard", null, helium314.keyboard.latin.R.drawable.obadh_ic_content_paste) { onOpen(AppScreen.Clipboard) }
         CategoryRow("Text shortcuts", null, helium314.keyboard.latin.R.drawable.obadh_ic_book) { onOpen(AppScreen.Shortcuts) }
+        if (org.unmukto.obadh.BuildConfig.VOICE_TYPING)
+            CategoryRow("Voice typing", null, helium314.keyboard.latin.R.drawable.obadh_ic_mic) { onOpen(AppScreen.Voice) }
         CategoryRow("GIFs & stickers", null, helium314.keyboard.latin.R.drawable.obadh_ic_sticker) {
             context.startActivity(android.content.Intent(context,org.unmukto.obadh.media.MediaSettingsActivity::class.java))
         }

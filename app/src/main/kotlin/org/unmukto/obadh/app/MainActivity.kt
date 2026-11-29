@@ -20,6 +20,8 @@ class MainActivity : ComponentActivity() {
         enableObadhEdgeToEdge()
         val debuggable = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         val screen = if (intent.action == Intent.ACTION_APPLICATION_PREFERENCES) "Preferences"
+            // The keyboard's microphone opens this when the speech model is not on the device.
+            else if (intent.action == org.unmukto.obadh.voice.VoiceTyping.ACTION_SETUP) "Voice"
             else if (debuggable) intent.getStringExtra("screen") else null
         setContent { ObadhTheme { RootScreen(startScreen = screen) } }
     }
@@ -58,6 +60,7 @@ fun RootScreen(startScreen: String?) {
                 AppScreen.Shortcuts -> ShortcutsScreen(prefs, back)
                 AppScreen.Clipboard -> ClipboardScreen(prefs, back)
                 AppScreen.Learn -> LearnScreen(keyboard, back)
+                AppScreen.Voice -> VoiceScreen(back)
                 else -> KeyboardOptionsScreen(current, prefs, back)
             }
         }

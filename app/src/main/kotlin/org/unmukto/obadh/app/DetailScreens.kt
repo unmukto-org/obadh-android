@@ -80,6 +80,7 @@ fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var details by rememberSaveable { mutableStateOf(false) }
     var engineLicenses by rememberSaveable { mutableStateOf(false) }
+    var voiceLicenses by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     SettingsScaffold("About", onBack, snackbar = snackbar) {
@@ -97,6 +98,7 @@ fun AboutScreen(onBack: () -> Unit) {
         PreferenceHeading("Open-source acknowledgments")
         PreferenceItem(content = { Text("Android keyboard foundation") }, supportingContent = { Text("HeliBoard / AOSP (GPLv3), adapted for Obadh's unified Bangla and English keyboard.") })
         PreferenceNote("Optional swipe typing uses a separately downloaded Google decoder. Obadh supplies its own Bangla phonetic vocabulary. The decoder is not part of the open-source app.")
+        PreferenceItem(content = { Text("Voice typing") }, supportingContent = { Text("sherpa-onnx and ONNX Runtime recognize speech on your device with the vosk-model-small-streaming-bn model by Alpha Cephei (Apache-2.0), quantized by Obadh. Tap for licenses.") }, onClick = { voiceLicenses = true })
         PreferenceItem(
             content = { Text("Build details") },
             supportingContent = { Text(if (details) "Tap to hide" else "Technical information for support") },
@@ -118,6 +120,21 @@ fun AboutScreen(onBack: () -> Unit) {
                 scope.launch { snackbar.showSnackbar("Build details copied") }
             }, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Copy build details") }
         }
+    }
+    if (voiceLicenses) {
+        // Long (ONNX Runtime's notices alone are 325 KB), so paragraphs are laid out lazily.
+        val paragraphs = remember(context) {
+            listOf("voice-typing.txt", "onnxruntime-third-party-notices.txt").flatMap { name ->
+                context.assets.open("licenses/$name").bufferedReader().use { it.readText() }.split("\n\n")
+            }
+        }
+        AlertDialog(onDismissRequest = { voiceLicenses = false }, title = { Text("Voice typing licenses") },
+            text = {
+                androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                    items(paragraphs.size) { Text(paragraphs[it], Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { voiceLicenses = false }) { Text("Close") } })
     }
     if (engineLicenses) {
         val notices = remember(context) {
@@ -171,7 +188,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     SettingsScaffold("Privacy", onBack, snackbar = snackbar) {
         PreferenceHeading("On-device processing")
-        PreferenceNote("Transliteration, autocorrect, suggestions and emoji search work on your device. Ordinary typing, surrounding editor text and clipboard data are never sent to KLIPY. Optional online GIF/sticker searches and accepted shares go to KLIPY only after you enable the feature, using a random identifier for this installation. Online media is unavailable in password and incognito fields." +
+        PreferenceNote("Transliteration, autocorrect, suggestions and emoji search work on your device. Ordinary typing, surrounding editor text and clipboard data are never sent to KLIPY. Optional online GIF/sticker searches and accepted shares go to KLIPY only after you enable the feature, using a random identifier for this installation. Online media is unavailable in password and incognito fields. Voice typing uses the microphone only while you dictate and recognizes speech on your device: audio is never stored or sent. Its speech model is downloaded once, when you ask for it." +
             if (helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) " Swipe-typing downloads use the network only when requested." else "")
         PreferenceHeading("Stored data")
         PreferenceNote("Obadh stores learned words, recent emoji, text shortcuts, clipboard history and an optional resized keyboard photo in private storage. GIF/sticker recents retain references and a bounded thumbnail cache; original animations are fetched for each send and are never written to disk. Clear local media recents from GIFs & stickers settings. Clipboard collection excludes password fields, incognito mode and items marked sensitive.")
