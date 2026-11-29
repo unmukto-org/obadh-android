@@ -133,6 +133,13 @@ def run():
         t.start('en',field=field);controls=t.controls()
         if 'GIFs' not in controls and 'Keyboard tools' in controls:tap_label='Keyboard tools';t.tap(tap_label);controls=t.controls()
         assert not controls['Stickers']['enabled'] and not controls['GIFs']['enabled'],controls
+        # A dimmed control still answers a tap, with the reason and without opening the picker.
+        for kind,reason in (('GIFs',"doesn't accept GIFs" if field!='password' else 'private or password'),
+                            ('Stickers',"doesn't accept stickers" if field!='password' else 'private or password')):
+            t.a.touch.tap((controls[kind]['x'],controls[kind]['y']));time.sleep(.4)
+            assert reason in n.shell('dumpsys','notification'),('No explanation for a dimmed '+kind,field)
+            assert 'MediaSearchActivity' not in n.shell('dumpsys','activity','activities'),'Picker opened in '+field
+            time.sleep(2.2) # Let the toast leave before the next one is checked.
     t.start('en',field='media');n.command('configure',**{'native.always_incognito_mode':True});n.screen()
     controls=t.controls()
     if 'GIFs' not in controls and 'Keyboard tools' in controls:t.tap('Keyboard tools');controls=t.controls()

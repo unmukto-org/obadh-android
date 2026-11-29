@@ -48,6 +48,8 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
     private var homeNormallyVisible = true
     private var sensitive = false
     private val hidden = linkedSetOf<String>()
+    /** Shown dimmed, still tappable: a tap says why the control cannot be used here. */
+    private val unavailable = hashSetOf<String>()
 
     init {
         if (context.prefs().getString(Settings.PREF_THEME_COLORS, "") == "obadh_photo")
@@ -143,9 +145,13 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         candidates.isVisible = !showHome
         grid.isVisible = !sensitive
         voice.isVisible = voiceAvailable
+        // A media control that cannot send here stays tappable and explains itself: most
+        // text fields accept no images, and a dead button reads as a broken keyboard.
+        val media = !sensitive && ObadhExtensions.current?.onlineMediaAllowed == true && ObadhExtensions.current?.onlineMediaSupported == true
         for (label in listOf("Stickers", "GIFs")) home.findViewWithTag<View>(label)?.apply {
-            isEnabled = !sensitive && ObadhExtensions.current?.onlineMediaAllowed == true && ObadhExtensions.current?.onlineMediaSupported == true
-            alpha = if (isEnabled) 1f else .38f
+            if (media) unavailable.remove(label) else unavailable.add(label)
+            alpha = if (media) 1f else .38f
+            ViewCompat.setStateDescription(this, if (media) null else "Unavailable in this field")
         }
         home.findViewWithTag<View>("Clipboard").apply { isEnabled = !sensitive; alpha = if (sensitive) .38f else 1f }
         if (!showHome || sensitive || external) menu?.dismiss()
@@ -245,7 +251,7 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
             view.contentDescription?.toString()?.takeIf { it.isNotEmpty() }?.let { label ->
                 val p=IntArray(2);view.getLocationOnScreen(p)
                 result.put(org.json.JSONObject().put("label",label).put("x",p[0]+view.width/2).put("y",p[1]+view.height/2)
-                    .put("width",view.width).put("height",view.height).put("enabled",view.isEnabled))
+                    .put("width",view.width).put("height",view.height).put("enabled",view.isEnabled && label !in unavailable))
             }
             if(view is ViewGroup) for(i in 0 until view.childCount) collect(view.getChildAt(i))
         }

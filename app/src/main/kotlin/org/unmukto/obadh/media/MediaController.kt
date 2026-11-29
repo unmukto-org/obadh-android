@@ -48,6 +48,10 @@ object MediaController {
         val ime=NativeObadhFeatures.activeIme ?: return
         if(!allowed(ime)) { message(ime,"Online media is unavailable in private or password fields.");return }
         val info=ime.currentInputEditorInfo ?: return
+        // Never a link or a still in place of the animation: say so instead.
+        if(!MediaSafety.canAnimate(EditorInfoCompat.getContentMimeTypes(info).toList())) {
+            message(ime,"This app doesn't accept ${if(kind==MediaKind.GIFS)"GIFs" else "stickers"} in this field.");return
+        }
         val session=Session(UUID.randomUUID().toString(),kind,EditorInfoCompat.getContentMimeTypes(info).toList(),SystemClock.elapsedRealtime()+10*60*1000)
         val next=Owned(session,Target.of(info));owner=next;returnOwner=next;pending=null
         ime.prepareObadhContentInput()
