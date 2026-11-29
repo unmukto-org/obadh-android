@@ -834,3 +834,45 @@ def apply(main, replace):
     replace(main / 'assets/locale_key_texts/bn-BD.txt', '[popup_keys]\n',
         '[number_row]\n\u09e7 \u09e8 \u09e9 \u09ea \u09eb \u09ec \u09ed \u09ee \u09ef \u09e6\n\n[popup_keys]\n')
 
+
+    # Voice typing writes through the same connection as typing, so its cursor caches stay
+    # true. The tentative tail is the composing region, with no word composer behind it.
+    replace(logic, '    public void prepareObadhContentInput() {',
+        '    public CharSequence obadhVoiceBegin() {\n'
+        '        prepareObadhContentInput();\n'
+        '        return mConnection.getTextBeforeCursor(64, 0);\n'
+        '    }\n'
+        '    public void obadhVoiceWrite(final String commit, final String composing) {\n'
+        '        mConnection.beginBatchEdit();\n'
+        '        if (!commit.isEmpty()) mConnection.commitText(commit, 1);\n'
+        '        if (!composing.isEmpty() || commit.isEmpty()) mConnection.setComposingText(composing, 1);\n'
+        '        mConnection.endBatchEdit();\n'
+        '    }\n'
+        '    public void obadhVoiceEnd(final boolean dropTentative, final boolean spaceNext) {\n'
+        '        mConnection.beginBatchEdit();\n'
+        '        if (dropTentative) mConnection.setComposingText("", 1);\n'
+        '        mConnection.finishComposingText();\n'
+        '        mConnection.endBatchEdit();\n'
+        '        resetEntireInputState(mConnection.getExpectedSelectionStart(), mConnection.getExpectedSelectionEnd(), true);\n'
+        '        // Dictated text ends without a space; the next typed word brings its own.\n'
+        '        if (spaceNext) mSpaceState = SpaceState.PHANTOM;\n'
+        '    }\n'
+        '    public void prepareObadhContentInput() {')
+    replace(ime, '    public void prepareObadhContentInput() {',
+        '    public CharSequence obadhVoiceBegin() {\n'
+        '        mHandler.cancelUpdateSuggestionStrip();\n'
+        '        return mInputLogic.obadhVoiceBegin();\n'
+        '    }\n'
+        '    public void obadhVoiceWrite(final String commit, final String composing) {\n'
+        '        mInputLogic.obadhVoiceWrite(commit, composing);\n'
+        '    }\n'
+        '    public void obadhVoiceEnd(final boolean dropTentative, final boolean spaceNext) {\n'
+        '        mInputLogic.obadhVoiceEnd(dropTentative, spaceNext);\n'
+        '    }\n'
+        '    public void prepareObadhContentInput() {')
+    # A cursor the keyboard did not move ends a dictation before the caches are reset.
+    replace(logic,
+        '        // if all text is gone, we treat it like onStartInput\n',
+        '        final var obadhVoice = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();\n'
+        '        if (obadhVoice != null) obadhVoice.voiceCursorMoved();\n'
+        '        // if all text is gone, we treat it like onStartInput\n')

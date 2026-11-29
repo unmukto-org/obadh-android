@@ -22,7 +22,6 @@ import androidx.core.view.isVisible
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import helium314.keyboard.latin.R
-import helium314.keyboard.latin.RichInputMethodManager
 import helium314.keyboard.latin.SuggestedWords
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
@@ -33,7 +32,7 @@ import helium314.keyboard.latin.utils.createToolbarKey
 import helium314.keyboard.latin.utils.getCodeForToolbarKey
 
 /** Fixed controls around the upstream candidate/clipboard/autofill strip. Never runs engine work. */
-class ObadhToolbar(private val strip: SuggestionStripView, private val send: (Int) -> Unit) {
+class ObadhToolbar(private val strip: SuggestionStripView, private val send: (Int) -> Unit) : ObadhVoiceUi.Observer {
     private val context = strip.context
     private val density = context.resources.displayMetrics.density
     private fun dp(value: Int) = (value * density + .5f).toInt()
@@ -44,6 +43,10 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
     private val candidates = strip.findViewById<View>(R.id.suggestions_strip)
     private val grid = strip.findViewById<ImageButton>(R.id.suggestions_strip_toolbar_key)
     private val voice = strip.findViewById<ImageButton>(R.id.obadh_voice)
+    private val voiceBar = strip.findViewById<View>(R.id.obadh_voice_bar)
+    private val voiceCancel = strip.findViewById<ImageButton>(R.id.obadh_voice_cancel)
+    private val voiceLabel = strip.findViewById<TextView>(R.id.obadh_voice_label)
+    private val voiceMeter = strip.findViewById<ObadhVoiceMeter>(R.id.obadh_voice_meter)
     private var menu: PopupWindow? = null
     private var homeNormallyVisible = true
     private var sensitive = false
@@ -77,6 +80,14 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         // The circle is 36dp inside a 48dp touch target, including at large font sizes.
         voice.background = android.graphics.drawable.InsetDrawable(ripple(this@ObadhToolbar.colors.get(ColorType.KEY_BACKGROUND)), dp(6))
         voice.setOnClickListener { startVoiceInput() }
+        voiceCancel.setImageResource(R.drawable.obadh_ic_close)
+        voiceCancel.imageTintList = ColorStateList.valueOf(text)
+        voiceCancel.background = ripple(Color.TRANSPARENT)
+        voiceCancel.setOnClickListener { ObadhExtensions.current?.voiceCancelled() }
+        voiceLabel.setTextColor(text)
+        voiceMeter.setColor((text and 0x00ffffff) or 0x99000000.toInt())
+        ObadhVoiceUi.observe(this)
+        applyVoice()
         strip.addOnLayoutChangeListener { _,_,_,_,_,_,_,_,_ -> compact() }
         strip.post { compact() }
         strip.findViewById<View>(R.id.pinned_keys).isVisible = false
@@ -90,18 +101,49 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         }
     }
 
-    /** Android's own voice input (for example Google voice typing), when one is installed. */
-    private val voiceAvailable get() = !sensitive && RichInputMethodManager.getInstance().isShortcutImeReady
+    /** Obadh's own on-device recognizer. Never offered in a password field. */
+    private val voiceAvailable get() = !sensitive && ObadhExtensions.current?.voiceAvailable == true
 
-    private fun startVoiceInput() {
-        var c: android.content.Context? = context
-        while (c is android.content.ContextWrapper && c !is android.inputmethodservice.InputMethodService) c = c.baseContext
-        (c as? android.inputmethodservice.InputMethodService)?.let { RichInputMethodManager.getInstance().switchToShortcutIme(it) }
+    private fun startVoiceInput() { menu?.dismiss(); ObadhExtensions.current?.voicePressed() }
+
+    override fun voiceStatusChanged(status: ObadhVoiceUi.Status?) { applyVoice(); compact() }
+    override fun voiceLevel(level: Float) { if (voiceBar.isVisible) voiceMeter.push(level) }
+
+    /**
+     * While a dictation runs, or a message about one is up, the bar takes the place of
+     * the tools and candidates. The keys below stay, so punctuation can be typed in.
+     */
+    private fun applyVoice() {
+        val status = ObadhVoiceUi.status
+        voiceBar.isVisible = status != null
+        if (status != null) {
+            menu?.dismiss()
+            container.isVisible = false
+            candidates.isVisible = false
+            grid.isVisible = false
+            voiceCancel.visibility = if (status.active) View.VISIBLE else View.INVISIBLE
+            voiceLabel.text = status.label
+            voiceMeter.isVisible = status.listening
+            if (!status.listening) voiceMeter.clear()
+        } else {
+            container.isVisible = menu?.isShowing == true || homeNormallyVisible
+            candidates.isVisible = !container.isVisible
+            grid.isVisible = !sensitive
+            voiceMeter.clear()
+        }
+        val active = status?.active == true
+        voice.setImageResource(if (active) R.drawable.obadh_ic_stop else R.drawable.obadh_ic_mic)
+        voice.contentDescription = if (active) "Stop voice typing" else "Voice typing"
+        voice.imageTintList = ColorStateList.valueOf(if (active) this@ObadhToolbar.colors.get(ColorType.ACTION_KEY_ICON) else text)
+        voice.background = android.graphics.drawable.InsetDrawable(ripple(this@ObadhToolbar.colors.get(
+            if (active) ColorType.ACTION_KEY_BACKGROUND else ColorType.KEY_BACKGROUND)), dp(6))
+        voice.isVisible = active || voiceAvailable
     }
     // Preserve >=48dp targets in floating/one-handed keyboards. Secondary controls
     // remain available in the existing tools surface, without a scrolling home row.
     private fun compact() {
         if(strip.width<=0)return
+        if(ObadhVoiceUi.status!=null)return // The voice bar owns the strip; nothing to fit.
         hidden.clear()
         for(i in 0 until home.childCount)home.getChildAt(i).isVisible=true
         voice.isVisible=voiceAvailable
@@ -157,6 +199,7 @@ class ObadhToolbar(private val strip: SuggestionStripView, private val send: (In
         if (!showHome || sensitive || external) menu?.dismiss()
         syncNumbersSwitch()
         compact()
+        applyVoice()
     }
 
     private fun open(activity: String, action: String? = null) {

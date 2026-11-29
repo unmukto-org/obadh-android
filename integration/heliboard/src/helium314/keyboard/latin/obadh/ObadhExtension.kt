@@ -12,6 +12,14 @@ interface ObadhExtension {
     val onlineMediaAllowed: Boolean get() = false
     val onlineMediaSupported: Boolean get() = false
     fun openOnlineMedia(gifs: Boolean) {}
+    /** The build carries Obadh's own speech recognizer. Recording and text are the app's. */
+    val voiceAvailable: Boolean get() = false
+    /** The microphone key: start, or stop and keep everything heard. */
+    fun voicePressed() {}
+    /** The X on the listening bar: stop and drop the word still forming. */
+    fun voiceCancelled() {}
+    /** The editor's cursor went somewhere the keyboard did not put it. */
+    fun voiceCursorMoved() {}
     fun suggestions(composer: WordComposer, context: NgramContext, settings: SettingsValues,
                     inputStyle: Int, sequence: Int): SuggestedWords?
     fun decorate(composer: WordComposer, words: SuggestedWords, settings: SettingsValues): SuggestedWords = words

@@ -139,6 +139,11 @@ object NativeObadhFeatures : ObadhExtension {
     override fun openOnlineMedia(gifs: Boolean) = org.unmukto.obadh.media.MediaController.open(
         if(gifs)org.unmukto.obadh.media.MediaKind.GIFS else org.unmukto.obadh.media.MediaKind.STICKERS)
 
+    override val voiceAvailable get() = org.unmukto.obadh.voice.VoiceTyping.available
+    override fun voicePressed() = org.unmukto.obadh.voice.VoiceTyping.pressed()
+    override fun voiceCancelled() = org.unmukto.obadh.voice.VoiceTyping.cancelled()
+    override fun voiceCursorMoved() = org.unmukto.obadh.voice.VoiceTyping.editorTouched()
+
     override fun inputViewStarted() { activeIme?.let(org.unmukto.obadh.media.MediaController::returned) }
     override fun startInput() { worker.execute { engine.clearAutosuggestSession() } }
 
