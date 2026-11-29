@@ -20,7 +20,8 @@ DATA='/data/user_de/0/org.unmukto.obadh/files/keyboard_photos/'
 PREFS='/data/user/0/org.unmukto.obadh/shared_prefs/obadh_prefs.xml'
 
 def records():
-    raw=n.shell('cat',DATA+'themes.json')
+    # No file until the first photo theme is saved on this AVD.
+    raw=n.adb('shell','cat '+DATA+'themes.json 2>/dev/null || true')
     return json.loads(raw) if raw.strip() else []
 
 def active():
