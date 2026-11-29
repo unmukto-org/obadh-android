@@ -100,6 +100,24 @@ stay dead beyond 10 dp, as they do there.
 The same guide includes the touch-only optimized APK smoke test with an independent
 recipient, covering both word-glide languages and media handoff without debug probes.
 
+## Voice typing
+
+```sh
+ANDROID_SERIAL=emulator-5554 python3 scripts/test-native-voice.py [--microphone] [--measure 16]
+```
+
+Dictates recordings in place of the microphone (a debug-only capture) through the real
+toolbar key into the debug editor, and checks the committed Bangla, the spacing, marks
+typed while dictating, Cancel, the keys and cursor moves that end a dictation, a
+password field, a missing model and the microphone permission dialog. The speech model
+is installed by the app's own verified download. `--microphone` also opens the real
+`AudioRecord`; start the emulator with `-no-audio` for that, because this AVD hangs
+when the guest records with host audio on. The recordings come from
+`~/Dev/obadh-voice-models/eval/tts200` and are not in the repository. JVM coverage
+(`VoiceTextTest`, `VoiceSessionMachineTest`, `VoicePipelineTest`, `VoiceModelTest`, 44
+checks) needs none of that. Details, measurements and what still needs a phone are in
+[voice-typing.md](voice-typing.md#tests).
+
 ## Gboard geometry and theme comparison
 
 The real installed Gboard and Obadh are measured with actual touch input on one

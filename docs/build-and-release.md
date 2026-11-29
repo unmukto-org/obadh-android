@@ -64,6 +64,20 @@ Adding an engine call means: add the function to `rust/obadh-jni/src/lib.rs`
 into one `cabi` call), declare it `external` in `ObadhNative.kt`, wrap it in
 `ObadhBridgeClient`, and rebuild the library.
 
+## The speech runtime
+
+```bash
+./scripts/build-sherpa-onnx-android.sh   # needs cmake and ninja; a few minutes the first time
+```
+
+Builds `app/src/main/jniLibs/arm64-v8a/libobadh_voice.so` for voice typing: sherpa-onnx
+1.13.8 and ONNX Runtime 1.28.2, pinned by commit and checksum, with text to speech
+compiled out, linked with Obadh's JNI shim in `native/obadh-voice`. It reruns only when
+the recipe or the shim changes. `bootstrap.sh` calls it when the tools are present.
+Without the library the app builds and runs with no microphone key. The speech model
+is not part of any build: the app downloads it on request. See
+[voice-typing.md](voice-typing.md).
+
 ## Models
 
 ```bash
@@ -254,6 +268,12 @@ The V4 next-word n-gram is 32.62 MB raw and 17.64 MB deflated, against 29.49 and
 learned transliteration model `translit.bin` is 3.62 MB raw and 2.29 MB deflated,
 the JNI library grows by about 120 KB and the license texts by about 57 KB.
 Installed apps gain 6.8 MB more in `filesDir/models`.
+
+Voice typing (app 0.3.0, measured 28 November) adds `libobadh_voice.so`, 21.29 MB
+(7.74 MB deflated): the release APK goes from 33.43 to 54.89 MB, because native
+libraries are stored uncompressed, and the Play bundle from 35.58 to 43.71 MB. The
+28.57 MB speech model is in neither; the app downloads it on request. See
+[voice-typing.md](voice-typing.md#size).
 
 The combined optimized ARM64 APK measured on 9 October is about **22 MiB**
 (23.1 MB decimal). The app and native module pin the same existing NDK 27; this

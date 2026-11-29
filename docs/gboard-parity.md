@@ -95,12 +95,12 @@ are only the photos a user explicitly saves; no asset/download cache is populate
 The home toolbar has fixed grid, sticker, GIF, clipboard, settings, theme and microphone
 positions around the native suggestion strip. Suggestions, clipboard and editor
 completion chips retain their upstream behavior. Password fields hide the grid and
-microphone and disable sensitive tools. Additional local editing/layout tools are
+microphone and disable sensitive tools. While dictating, a listening bar takes the strip's place. Additional local editing/layout tools are
 behind an adaptive one-to-four-column grid in the existing keyboard area, rather than a scrolling
 home toolbar. The grid/back control and primary tools remain usable above it,
 and short landscape windows scroll within that area. The combined comma/emoji key
 inserts punctuation on tap and opens emoji on hold. Official Material Symbols are
-pinned as individual licensed vectors; the microphone is a permission-free toast.
+pinned as individual licensed vectors; the microphone starts Obadh's own voice typing.
 On narrow keyboards, secondary controls move into Tools so visible targets remain
 at least 48 dp. Emoji has no duplicate toolbar shortcut; it remains on the comma key.
 
@@ -117,7 +117,7 @@ at least 48 dp. Emoji has no duplicate toolbar shortcut; it remains on the comma
 | Emoji, tones, recents, bilingual search and inline suggestions | Native panel with English/Bangla/Roman-Bangla search |
 | Clipboard/pins, editing toolbar, undo/redo, cursor navigation | Native tools; excludes private/sensitive collection |
 | Text shortcuts and paired punctuation | Shared editor transactions for both languages |
-| Voice typing | Microphone in the reference position; next-release toast, no backend or microphone permission |
+| Voice typing | Microphone in the reference position; Obadh's own on-device Bangla recognition, no server ([voice typing](voice-typing.md)) |
 | Online GIFs and stickers | Optional KLIPY search and scoped rich-content delivery; bounded thumbnail recents, testing provider key |
 | Cloud translation, Google account/AI services | No backend or proprietary service imitation |
 

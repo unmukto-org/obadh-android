@@ -41,6 +41,10 @@ and `baqq` → **বাঁ**.
 - **Bangla numerals and punctuation:** ০–৯, `৳` and `।`, with double-space full
   stops in the active language. Numeric, email and password fields retain literal
   Android input behavior.
+- **Voice typing in Bangla, on the device.** Tap the microphone and speak; words
+  appear as they are recognized, and the punctuation keys add marks. The keyboard
+  records and recognizes by itself with sherpa-onnx and a 29 MB model downloaded once
+  and checked by SHA-256. Audio is never stored or sent. [How it works](docs/voice-typing.md).
 - **Bangla and English glide typing.** One optional decoder and switch. Glide the
   phonetic spelling (`ami` → `আমি`, `valo` → `ভালো`) in Bangla; English keeps its
   native decoder. [Bangla glide architecture and vocabulary](docs/bangla-glide.md).
@@ -52,7 +56,7 @@ and `baqq` → **বাঁ**.
   tablet split choices. Shared native toolbar, clipboard and emoji panels accompany
   organized Material preference screens.
 - **On-device typing.** Models, learning and clipboard remain private on the device.
-  Network access serves explicit optional swipe-library downloads and opt-in KLIPY GIF/sticker search.
+  Network access serves explicit optional downloads (the swipe library, the speech model) and opt-in KLIPY GIF/sticker search.
   Recents cache small previews; offline sticker packs are excluded. See [media design, privacy and attribution](docs/stickers.md).
 
 ## Getting started
@@ -66,7 +70,8 @@ git clone <this repo> && cd obadh-android
 
 Requirements: JDK 17 or 21 (Android Studio's bundled one works), the Android SDK
 with an NDK, [rustup](https://rustup.rs) (the toolchain is pinned in
-`rust/obadh-jni/rust-toolchain.toml`), and `cargo-ndk`. Then turn Obadh on in
+`rust/obadh-jni/rust-toolchain.toml`), and `cargo-ndk`. For voice typing also `cmake`
+and `ninja`; without them the app builds with no microphone key. Then turn Obadh on in
 **Settings › System › Languages & input › On-screen keyboard**; the app walks
 you through it. Details and the engine-bump workflow:
 [docs/build-and-release.md](docs/build-and-release.md).
@@ -88,6 +93,7 @@ the shared bridge. The small checked adapter is described in the integration gui
 | [text-composition.md](docs/text-composition.md) | Legacy composition reference; current native behavior links to the integration guide |
 | [autocorrect.md](docs/autocorrect.md) | The engine/client policy split and the auto-insert confidence gate |
 | [emoji.md](docs/emoji.md) | Data, inline suggestions, the panel, search, recents, skin tones |
+| [voice-typing.md](docs/voice-typing.md) | On-device Bangla dictation: recording in the keyboard, the model download, the listening bar, measurements |
 | [gboard-parity.md](docs/gboard-parity.md) | Native geometry, colors, feature scope and measured Gboard comparisons |
 | [layouts.md](docs/layouts.md) | Legacy canvas layout reference |
 | [testing.md](docs/testing.md) | Unit tests, what is and is not verified, manual checks |
@@ -108,6 +114,7 @@ app/src/main/kotlin/org/unmukto/obadh/
   engine/      Composer and correction policy; legacy composition references
   keyboard/    Native service adapter and bilingual feature runtime
   emoji/       Data stores, the panel view, recents, skin tones
+  voice/       Voice typing: capture, recognition pipeline, text reconciler, model download
   settings/    Preferences, learned words, model installer, install state
   app/         The containing app (Compose): setup, settings, about, privacy
 engine/src/     Shared Kotlin bridge to the engine C ABI
@@ -115,6 +122,7 @@ integration/heliboard/ Pinned native-host preparation, extension seam and tests
 app/src/debug/ Debug-only native editor probe and legacy preview (excluded from release)
 app/src/test/  Unit tests (real artifacts, no device)
 rust/obadh-jni/ JNI shim over obadh_engine's cabi feature
+native/obadh-voice/ JNI shim over sherpa-onnx's C API, for voice typing
 scripts/        Bootstrap, model sync, native build
 docs/           The documents above
 ```
@@ -140,5 +148,9 @@ Bengali YouTube drama comments (CC BY 4.0), and its built-in
 suggestion safety list derives in part from MIT, Apache-2.0, CC BY 4.0 and CC0
 sources. These notices and license texts ship in
 [the app's license assets](app/src/main/assets/licenses) and are readable from About → Obadh Engine.
+Voice typing links sherpa-onnx (Apache-2.0), ONNX Runtime (MIT) and their components,
+built without text to speech, and downloads the vosk-model-small-streaming-bn speech
+model by Alpha Cephei (Apache-2.0), quantized by Obadh; their notices are in
+[the license assets](app/src/main/assets/licenses/voice-typing.txt) and under About › Voice typing.
 The optional Google swipe library is a separate,
 user-requested download and is not included in the APK or covered by the app's GPL.

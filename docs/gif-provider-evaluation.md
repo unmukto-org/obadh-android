@@ -1,6 +1,6 @@
 # GIF provider evaluation (9 October 2026)
 
-Voice typing is out of scope. A reaction GIF picker must be optional and must never make typing depend on a network connection. No suitable anonymous, free, open reaction GIF catalog has been verified, so this build does not expose an unfinished GIF button or scrape a provider's website.
+A reaction GIF picker must be optional and must never make typing depend on a network connection. No suitable anonymous, free, open reaction GIF catalog has been verified, so this build does not expose an unfinished GIF button or scrape a provider's website.
 
 * [Google's Tenor notice](https://support.google.com/tenor/answer/10455265?hl=en): the third-party API ended on 30 June 2026. Gboard's continuing access does not grant Obadh access.
 * [GIPHY's official API documentation](https://developers.giphy.com/docs/api/): a new beta key allows 100 calls per hour; production requires application review and a pricing discussion. Attribution is mandatory. Media caching needs separate approval, which prevents assuming the bounded local cache a mobile keyboard needs.

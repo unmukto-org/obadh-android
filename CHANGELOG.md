@@ -6,6 +6,21 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 
 ## v0.3.0 (unreleased)
 
+- Voice typing in Bangla, recognized on the phone. The microphone key used to hand
+  over to the device's voice input method (Google, audio sent to a server, nothing on
+  a phone without it). The keyboard now records and recognizes by itself with
+  sherpa-onnx, built from source without text to speech, and the same model obadh-ios
+  and obadh-macos use. Words appear as they are spoken, with the forming ones
+  underlined; `.` `,` `?` `!` and the other punctuation keys add marks while dictating
+  and the full stop gives the daari; any other key ends the dictation and keeps its
+  text. Audio is never stored or sent, and password fields never record. The 29 MB
+  speech model is downloaded once on request from github.com/unmukto-org/obadh-speech
+  and checked by SHA-256 before use; the download resumes, can be cancelled, and the
+  model can be deleted under Settings › Voice typing. New permission: microphone,
+  asked on the first use. The APK grows by about 21 MB for the recognizer.
+  ([how it works](docs/voice-typing.md))
+- A dimmed GIF or sticker control now says why it cannot be used in the current field
+  instead of ignoring the tap.
 - Engine 0.11.0 (from an audit of 0.10.0): a damaged model is refused at load instead
   of crashing, no engine call can crash the keyboard, and typing follows Avro where
   users know it (`bishwo` বিশ্ব, `oncol` অঞ্চল, `jn` জ + ন with জ্ঞ on `gg`). The glide

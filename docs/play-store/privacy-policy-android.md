@@ -8,13 +8,14 @@ Play release, the owner adds the sections below to `obadh-website/src/copy/priva
 The Play Console field then takes `https://obadh.unmukto.org/privacy/`.
 
 Reviewed against obadh-android `release/play-readiness` (0.2.5, versionCode 7),
-Google Play build (`-PplayStore`). Re-check before each release that changes what
+Google Play build (`-PplayStore`), and again for voice typing in 0.3.0
+(`feature/voice-typing`). Re-check before each release that changes what
 the app sends or keeps.
 
 Suggested edit to the scope paragraph:
 
 > This page describes the released apps: Obadh 1.0.1 for iPhone and iPad, Obadh 1.1
-> for Mac, and Obadh 0.2.5 for Android. Linux, Windows and ChromeOS are planned;
+> for Mac, and Obadh 0.3.0 for Android. Linux, Windows and ChromeOS are planned;
 > their privacy details will be described here before they are released.
 
 ---
@@ -27,8 +28,9 @@ Transliteration, corrections, next-word suggestions, emoji search and learning r
 on the phone, against data that ships inside the app. They work without a
 connection, and the keyboard does not send what you type to a server.
 
-The Android app connects to one service, and only after you turn it on: KLIPY, for
-GIF and sticker search. The first time you open GIFs or stickers, Obadh asks before
+The Android app connects to two places, each only when you ask: KLIPY, for GIF and
+sticker search, and GitHub, once, to download the speech model for voice typing
+(below). First, KLIPY. The first time you open GIFs or stickers, Obadh asks before
 enabling it, and you can turn it off again in Settings, under GIFs & stickers. With
 it on, the words you type into the GIF or sticker search box, and a note of which
 item you sent, go to KLIPY's API with a random identifier created for this
@@ -46,6 +48,31 @@ removed after 7 days without use). The animations you send are fetched fresh eac
 time, held in memory only long enough for the receiving app to read them, and never
 written to storage. **Clear local recents & thumbnails** under GIFs & stickers
 removes both.
+
+## Voice typing on Android listens on the phone and nowhere else
+
+`id: 'android-voice'`
+
+Voice typing turns Bangla speech into text inside the keyboard. The recognizer and
+its speech model run on the phone. The audio is not stored, not sent to Obadh, and
+not sent to anyone else; there is no server to send it to.
+
+The microphone is open only while you dictate: from the moment you tap the
+microphone key until you stop, type, cancel, leave the field, or eight seconds pass
+without a voice. Android shows its microphone indicator for exactly that time. During
+a dictation the audio is held in memory, and it is erased when the dictation ends.
+The words become text in the field you are typing in, like typed words, and are not
+kept anywhere else. Voice typing never starts in a password field.
+
+The speech model (about 29 MB) is not part of the app. The first time you use voice
+typing, Obadh offers to download it from the project's public files on GitHub
+(github.com/unmukto-org/obadh-speech). That download is an ordinary file request:
+GitHub receives your IP address, as any server does, and nothing about you or what
+you type. Obadh checks the file against a fingerprint built into the app before
+using it. You can delete the model under Settings, Voice typing.
+
+Android asks for the microphone permission the first time you use voice typing. If
+you never use it, Obadh never asks, and the permission stays off.
 
 The version of Obadh on GitHub can also download an optional swipe-typing library
 from GitHub when you ask for it. The Google Play version does not include that
@@ -83,6 +110,8 @@ Obadh, so none of it is copied to a cloud backup.
   picked through Android's photo picker. Obadh does not ask for access to your
   photo library.
 - **GIF and sticker recents and thumbnails**, as above.
+- **The speech model for voice typing**, if you downloaded it. It is the same file
+  for everyone and holds nothing about you. No audio and no dictated text is kept.
 - **Your settings**, and the stars from the typing lessons.
 
 Obadh also reads Android's personal dictionary, the one other keyboards on the phone
@@ -107,7 +136,10 @@ from the project. Searches already sent to KLIPY are covered by KLIPY's policy.
 
 `id: 'android-permissions'`
 
-- **Internet** and **network state**: GIF and sticker search, after you turn it on.
+- **Internet** and **network state**: GIF and sticker search, after you turn it on,
+  and the one-time speech model download.
+- **Microphone**: voice typing, only while you dictate. Asked for the first time you
+  use it.
 - **Vibrate**: key-press haptics.
 - **Read and write the user dictionary**: Android's shared personal dictionary,
   above.
@@ -117,7 +149,7 @@ from the project. Searches already sent to KLIPY are covered by KLIPY's policy.
   WorkManager library, which Obadh uses for short background clean-up tasks. Obadh
   does not run a foreground service.
 
-There is no location, contacts, microphone, camera or photo-library permission,
+There is no location, contacts, camera or photo-library permission,
 no advertising identifier and no analytics or crash-reporting SDK.
 
 ## Check it yourself (Android)
@@ -125,6 +157,9 @@ no advertising identifier and no analytics or crash-reporting SDK.
 Add to the existing "Check every line of this yourself" section:
 
 > In `obadh-android` at the released tag, `app/src/main/kotlin/org/unmukto/obadh/media/KlipyClient.kt`
-> is the only code that makes requests from the Google Play build: search, trending,
-> item lookup, media download and the share notice, all to KLIPY. `AndroidManifest.xml`
+> makes the requests to KLIPY: search, trending, item lookup, media download and the
+> share notice. `voice/VoiceModel.kt` makes the only other request from the Google Play
+> build, the speech model download, and holds the fingerprints it is checked against.
+> `voice/MicrophoneCapture` (in `VoiceCapture.kt`) is the only code that opens the
+> microphone, and `voice/VoiceAudioRing.kt` is the only place audio is held. `AndroidManifest.xml`
 > in `app/` and `integration/heliboard/` lists the permissions above.

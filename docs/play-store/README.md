@@ -27,6 +27,7 @@ Read from Google's pages on 2026-11-27.
 | Personal accounts created after 13 Nov 2023: closed test with **12 testers for 14 days** before production | [Testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465) | **Owner**, if the account is personal. |
 | Foreground service type declaration | [FGS policy](https://support.google.com/googleplay/android-developer/answer/13392821) | Not needed: no `FOREGROUND_SERVICE_*` type permission and no foreground service is started. The plain `FOREGROUND_SERVICE` permission comes from WorkManager's manifest. |
 | Sensitive permissions (photos, `QUERY_ALL_PACKAGES`, `REQUEST_INSTALL_PACKAGES`, accessibility) | Developer Program Policy | None requested. Keyboard photos use the system photo picker. |
+| `RECORD_AUDIO` (from 0.3.0, voice typing) | [Permissions and APIs that access sensitive information](https://support.google.com/googleplay/android-developer/answer/9888170), [User Data](https://support.google.com/googleplay/android-developer/answer/10144311) | A runtime permission, not one of the restricted ones with a declaration form. It must be requested in context, be necessary for a feature the listing describes, and be covered by the privacy policy. **Done in the app** (asked on the first microphone press; listing and policy drafts updated). **Owner** publishes the policy section and answers Data safety as below. Re-read both pages before submitting. |
 | Listing assets: icon 512×512 32-bit PNG; feature graphic 1024×500 without alpha; 2 to 8 phone screenshots, 9:16, long side at most 2.3× the short side | [Preview assets](https://support.google.com/googleplay/android-developer/answer/9866151) | Produced in `images/`. |
 
 ## Policy: the swipe library
@@ -119,8 +120,20 @@ behalf. It is still declared as collected, because it leaves the device.
 
 Not declared, because it never leaves the device: typed text, learned words, clipboard
 history, text shortcuts, the keyboard photo, emoji recents and settings. There is no
-location, contacts, financial, health, audio, photo or file collection, no crash logs
-or diagnostics, and no advertising ID.
+location, contacts, financial, health, photo or file collection, no crash logs or
+diagnostics, and no advertising ID.
+
+**Voice typing (from 0.3.0).** The app has the microphone permission, so Play Console
+will ask about audio. Answer that **Audio › Voice or sound recordings** is **not
+collected and not shared**: Google's Data safety guidance counts data as collected
+only when it is transmitted off the device, and says data processed only on the device
+need not be declared. Obadh recognizes speech on the phone, keeps the audio in memory
+for the length of a dictation and sends it nowhere ([voice-typing.md](../voice-typing.md)).
+The one request voice typing makes is the speech model download from GitHub, which
+carries no user data. If Obadh ever sends audio anywhere, this answer changes.
+
+Downloading the model is within the Device and Network Abuse policy quoted below: it is
+data for the recognizer, which itself ships inside the bundle, not executable code.
 
 ## Other App content declarations
 
@@ -141,6 +154,13 @@ Store settings: category **Tools** (where Gboard and other keyboards sit), conta
 (Owner), website `https://obadh.unmukto.org`.
 
 ## Owner checklist, in order
+
+For 0.3.0 with voice typing, three additions to the steps below: publish the voice
+typing section of the privacy policy (step 1), use the listing text that mentions it
+(step 6), and give the Data safety answer for audio above (step 8). No asset pack and
+no permission declaration form are needed for the design that is built. If an
+install-time asset pack is wanted instead of the download, see
+[voice-typing.md](../voice-typing.md#2-model-delivery-a-verified-download-the-same-in-both-builds).
 
 1. **Website**: add the Android sections from `privacy-policy-android.md` to
    `obadh-website/src/copy/privacy/en.ts` (and `bn.ts`), update the scope line and

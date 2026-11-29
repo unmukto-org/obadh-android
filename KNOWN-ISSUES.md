@@ -21,6 +21,7 @@ was reviewed as a rendering or a unit test, not driven on a device.
 | [KI-003](#ki-003) | Merged words after a space (`jukto borrno`) | Fix shipped, not confirmed |
 | [KI-004](#ki-004) | Physical tablet/vendor-inset validation | Emulator Gboard parity measured |
 | [KI-005](#ki-005) | Engine fingerprint pins and real-data calibration run on the emulator only, not in CI | Gap |
+| [KI-006](#ki-006) | Voice typing has never run on a phone | Emulator only |
 
 <a id="ki-003"></a>
 
@@ -64,3 +65,22 @@ gate structurally and never load the native library.
 
 **Acceptance:** CI runs these checks (an instrumented test or the emulator suite),
 so an engine bump cannot merge without them.
+
+<a id="ki-006"></a>
+
+## KI-006: Voice typing has never run on a phone
+
+**Known (2026-11-28):** on the API 35 emulator the keyboard records with the real
+`AudioRecord`, dictates recordings to the expected Bangla, and loads the model in about
+half a second ([docs/voice-typing.md](docs/voice-typing.md#measurements)). The emulator
+runs on a desktop processor and hears no real microphone.
+
+**Not verified:** a real microphone and room, speed and memory on a phone processor,
+audio focus against real apps and calls, how chat apps draw a composing region several
+words long, device makers' permission dialogs, TalkBack, and the model download on a
+mobile connection. The list is in
+[docs/voice-typing.md](docs/voice-typing.md#open-items).
+
+**Acceptance:** `scripts/test-native-voice.py` is emulator-only, so this is a manual
+pass of that list on at least one mid-range phone, with the measured figures added to
+the document.

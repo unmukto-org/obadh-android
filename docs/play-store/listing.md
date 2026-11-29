@@ -3,7 +3,8 @@
 Plain and factual, in the voice of the website copy
 (`obadh-website/src/copy`). It describes the Google Play build, which has no
 swipe-typing download (see [README.md](README.md#policy-the-swipe-library)), so
-glide typing is not mentioned. Voice typing is not mentioned until it ships.
+glide typing is not mentioned. Voice typing ships from 0.3.0
+([voice-typing.md](../voice-typing.md)).
 Check every line against the build you upload.
 
 Enter these in **Play Console › Obadh › Grow users › Store presence › Main store listing**.
@@ -40,8 +41,9 @@ What you get:
 • Themes that follow the system's light and dark mode, colors from your wallpaper, fixed colors or a photo of your own, with or without key borders.
 • A number row, keyboard height, one-handed and floating modes, and a split layout on tablets.
 • Learn to type: a writing guide and short typing lessons on the real keyboard.
+• Voice typing in Bangla: tap the microphone and speak. Speech is recognized on your phone, and the audio is never stored or sent anywhere. It needs a one-time download of a 29 MB speech model.
 • GIFs and stickers from KLIPY. This is off until you turn it on, and only the searches you make there go to KLIPY.
 
-Typing, corrections and suggestions work without an internet connection.
+Typing, corrections, suggestions and, once its model is downloaded, voice typing work without an internet connection.
 
 Obadh is free and open source under the GPL-3.0 license, with no ads and no account. The source code is at github.com/unmukto-org/obadh-android.
