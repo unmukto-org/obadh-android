@@ -263,6 +263,30 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     .put("emojis", org.json.JSONArray((0 until words.size()).filter { words.getInfo(it).isEmoji }.map { words.getWord(it) }))
                 android.util.Log.i("ObadhProbeState", json.toString())
             }
+            // Voice typing: drive the session and read its state. "audio" names a WAV in
+            // filesDir/voice-test to dictate from in place of the microphone; "mic" restores it.
+            "voice" -> {
+                intent.getStringExtra("audio")?.let { name ->
+                    org.unmukto.obadh.voice.VoiceTyping.captureFactory = if (name == "mic") { c -> org.unmukto.obadh.voice.MicrophoneCapture(c) }
+                        else { c -> VoiceFileCapture(java.io.File(java.io.File(c.filesDir, "voice-test"), name)) }
+                }
+                when (intent.getStringExtra("action")) {
+                    "press" -> org.unmukto.obadh.voice.VoiceTyping.pressed()
+                    "cancel" -> org.unmukto.obadh.voice.VoiceTyping.cancelled()
+                }
+                val voice = org.unmukto.obadh.voice.VoiceTyping
+                val status = helium314.keyboard.latin.obadh.ObadhVoiceUi.status
+                val memory = android.os.Debug.MemoryInfo().also { android.os.Debug.getMemoryInfo(it) }
+                android.util.Log.i("ObadhProbeVoice", org.json.JSONObject()
+                    .put("phase", voice.phase.name).put("label", status?.label ?: "").put("active", status?.active == true)
+                    .put("available", voice.available)
+                    .put("model", org.unmukto.obadh.voice.VoiceModelStore(context.filesDir).installed)
+                    .put("permission", context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                    .put("load_seconds", voice.lastMetrics.loadSeconds).put("first_text_ms", voice.lastMetrics.firstTextMs)
+                    .put("finish_ms", voice.lastMetrics.finishMs).put("audio_seconds", voice.lastMetrics.audioSeconds)
+                    .put("rtf", voice.lastMetrics.realTimeFactor)
+                    .put("pss_kb", memory.totalPss).put("native_heap_kb", android.os.Debug.getNativeHeapAllocatedSize() / 1024).toString())
+            }
             "forget_spelling" -> intent.getStringExtra("word")?.let(NativeObadhFeatures::forgetProtectedForTests)
             "pick" -> {
                 val words = ime.obadhSuggestionsForTests

@@ -71,12 +71,10 @@ def run(languages=('bn','en')):
         print('PASS clipboard, comma tap and emoji hold',language,flush=True)
         start(language);tap('Theme')
         assert any(x.get('text')=='My themes' for x in n.screen().iter('node'))
-        if voice:
-            # The microphone hands over to the system's voice input method.
-            start(language);tap('Voice typing')
-            assert n.PACKAGE not in n.shell('settings','get','secure','default_input_method')
-            n.shell('ime','set',n.PACKAGE+'/.keyboard.ObadhInputMethodService')
-        print('PASS private theme destination and microphone',('handover' if voice else 'hidden without a voice input method'),language,flush=True)
+        # Obadh's own voice typing: the key is there whenever the build has the speech runtime.
+        # It is not pressed here (that opens the microphone); test-native-voice.py dictates.
+        start(language);assert voice==('Voice typing' in controls()),controls()
+        print('PASS private theme destination and microphone key',('present' if voice else 'absent without the speech runtime'),language,flush=True)
         start(language,field='password');private=controls()
         assert 'Keyboard tools' not in private and 'Voice typing' not in private,private
         assert not private['Clipboard']['enabled'],private
