@@ -10,6 +10,6 @@ The two unmodified PNG attribution marks in `app/src/main/res/drawable-nodpi/kli
 - [Picker logo PNG folder](https://drive.google.com/drive/folders/1BURIVolMGEMkMZAntGgri6v0h12V0ZwB)
 - [Attribution guide](https://docs.google.com/presentation/d/13iOD1u8ANIFcdJqg-A3dj7J7_yR1Mlb1v47Ce_g9Pbw/edit)
 
-Black mark file ID: `1gdB3FaWWyTjWgx8O9pFIkFmNJIwW7RAH`. White mark file ID: `1hUTLcwMgMjiob6GF1BVYH5P6lzLTYQUq`. Retrieved October 9, 2026. The app scales these marks for the native search UI and picks a contrasting variant; it does not redraw the logo. The mandatory search placeholder is **Search KLIPY**. Creator/source metadata, when present, is visible with the item and available in full in its long-press details.
+Black mark file ID: `1gdB3FaWWyTjWgx8O9pFIkFmNJIwW7RAH`. White mark file ID: `1hUTLcwMgMjiob6GF1BVYH5P6lzLTYQUq`. Retrieved October 9, 2026. The app scales these marks for the native search UI and for the header of the **GIFs & stickers** settings page, and picks a contrasting variant; it does not redraw, recolor or crop the logo. The mandatory search placeholder is **Search KLIPY**. Creator/source metadata, when present, is visible with the item and available in full in its long-press details.
 
 Artwork returned by the API is not redistributed through the Obadh repository. Only bounded search-result thumbnails may be cached in the user's application; original animations are freshly retrieved for each send and only held transiently for Android URI delivery. Offline sticker packs from other sources are excluded.

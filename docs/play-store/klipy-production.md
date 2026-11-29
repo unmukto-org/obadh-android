@@ -56,7 +56,7 @@ app, portrait, about 60 to 90 seconds, under 25 MB:
 4. Tap the **sticker** control, search `hello` (or `ভালোবাসা`), send a sticker.
 5. Open the clock (recents) toggle to show local recents.
 6. Optional: Obadh settings › GIFs & stickers, showing the opt-in switch, the
-   attribution row and **Clear local recents & thumbnails**.
+   **Powered by KLIPY** header and **Clear local recents & thumbnails**.
 
 `adb shell screenrecord --bit-rate 4000000 /sdcard/klipy.mp4` (stop with Ctrl-C, then
 `adb pull`) on the emulator stays well under 25 MB for 90 seconds. Keep the file out of
@@ -83,7 +83,7 @@ steps 1 to 6. Things learned making it:
 |---|---|
 | "Search KLIPY" as the search placeholder (**required**, attribution page) | Done: `MediaSearchActivity.kt` sets `hint = "Search KLIPY"` for both GIFs and stickers. |
 | "Powered by KLIPY" mark where content is shown (optional) | Done: official unmodified marks, light/dark variant chosen by contrast (`docs/third-party/klipy.md`). |
-| Visible brand attribution; say the app is independently developed and not a KLIPY product (API Terms §3, §4) | Done: GIFs & stickers settings and About › KLIPY say "Obadh is independently developed by Unmukto". No KLIPY mark in the app name or icon. |
+| Visible brand attribution; say the app is independently developed and not a KLIPY product (API Terms §3, §4) | Done: GIFs & stickers settings opens with the official **Powered by KLIPY** mark and "Obadh is independently developed by Unmukto. It is not a KLIPY product."; About › KLIPY repeats the sentence and opens that page. No KLIPY mark in the app name or icon. |
 | Show creator/source attribution when supplied (§5) | Done: shown on the item and in long-press details when the response has it. |
 | Use media URLs as returned; load media directly from KLIPY; no proxy (integration requirements 1 to 3) | Done: requests go from the device straight to `api.klipy.com`; media only from `static.klipy.com` URLs exactly as returned; redirects off. |
 | No caching except search-result thumbnails (§1, requirement 2) | Done: only bounded thumbnails are cached. **Needs written confirmation**, see below. |

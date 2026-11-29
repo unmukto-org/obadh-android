@@ -19,6 +19,9 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
   model can be deleted under Settings › Voice typing. New permission: microphone,
   asked on the first use. The APK grows by about 21 MB for the recognizer.
   ([how it works](docs/voice-typing.md))
+- Settings › GIFs & stickers has a proper credit header with the official Powered by
+  KLIPY mark, shorter text and tidier links; the finer points moved under More details.
+  The opt-in dialog and About › KLIPY are shorter too.
 - A dimmed GIF or sticker control now says why it cannot be used in the current field
   instead of ignoring the tap.
 - Engine 0.11.0 (from an audit of 0.10.0): a damaged model is refused at load instead
