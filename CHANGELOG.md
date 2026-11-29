@@ -6,6 +6,11 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 
 ## v0.3.0 (unreleased)
 
+- Engine 0.11.0 (from an audit of 0.10.0): a damaged model is refused at load instead
+  of crashing, no engine call can crash the keyboard, and typing follows Avro where
+  users know it (`bishwo` বিশ্ব, `oncol` অঞ্চল, `jn` জ + ন with জ্ঞ on `gg`). The glide
+  dictionary was regenerated against it and came out unchanged.
+- One- and two-letter words and words typed with a capital are never auto-corrected.
 - Engine 0.10.0 through C ABI v3. Its learned transliteration model (`translit.bin`,
   3.6 MB) lifts top-3 Bangla suggestion accuracy on the engine's open benchmark from
   67.6 to 95.1% on human-typed Wikipedia sentences and from 59.4 to 93.0% on casual
