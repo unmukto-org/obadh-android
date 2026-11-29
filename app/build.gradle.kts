@@ -52,6 +52,9 @@ if (klipyTesting && gradle.startParameter.taskNames.any { it.contains("Release",
 // Device and Network Abuse policy forbids, and never carry a KLIPY testing key. Only Play takes
 // app bundles, so a bundle must be a Play build. See docs/play-store/README.md.
 val playStore = providers.gradleProperty("playStore").isPresent
+val voiceModelBaseUrl = providers.gradleProperty("voiceModelBaseUrl").orNull
+    ?: "https://github.com/unmukto-org/obadh-speech/releases/download/bn-streaming-int8-1/"
+require(voiceModelBaseUrl.startsWith("https://")) { "The speech model is downloaded over HTTPS only" }
 require(!playStore || !klipyTesting) { "Google Play builds cannot use the KLIPY testing key" }
 if (gradle.startParameter.taskNames.any { it.contains("bundle", ignoreCase = true) && it.contains("Release", ignoreCase = true) }) {
     require(playStore) { "Release app bundles are for Google Play: add -PplayStore" }
@@ -76,6 +79,12 @@ android {
         buildConfigField("String", "KLIPY_APP_KEY", "\"$klipyKey\"")
         buildConfigField("boolean", "KLIPY_TESTING", klipyTesting.toString())
         buildConfigField("boolean", "PLAY_STORE", playStore.toString())
+        // The speech runtime is built separately (scripts/build-sherpa-onnx-android.sh). A build
+        // without it still works; it has no microphone key and no voice settings.
+        buildConfigField("boolean", "VOICE_TYPING", file("src/main/jniLibs/arm64-v8a/libobadh_voice.so").exists().toString())
+        // Where the pinned speech model is downloaded from (docs/voice-typing.md). What the
+        // app accepts is fixed by the SHA-256 values in VoiceModel.kt, not by this address.
+        buildConfigField("String", "VOICE_MODEL_BASE_URL", "\"${voiceModelBaseUrl}\"")
         // Engine ships as per-ABI .so under src/main/jniLibs (scripts/build-rust-android.sh).
         // Match the native keyboard module; don't ship ABIs missing its Latin JNI library.
         ndk { abiFilters += "arm64-v8a" }

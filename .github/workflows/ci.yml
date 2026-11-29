@@ -58,6 +58,21 @@ jobs:
           ./scripts/sync-models.sh
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973" ./scripts/build-rust-android.sh
 
+      # Voice typing's recognizer, built from source without text to speech (docs/voice-typing.md).
+      # A few minutes cold; the cache key is the recipe and Obadh's JNI shim.
+      - name: Cache the speech runtime
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/src/main/jniLibs/arm64-v8a/libobadh_voice.so
+            app/src/main/jniLibs/arm64-v8a/libobadh_voice.so.stamp
+          key: obadh-voice-${{ hashFiles('scripts/build-sherpa-onnx-android.sh', 'native/obadh-voice/**') }}
+
+      - name: Build the speech runtime
+        run: |
+          command -v ninja >/dev/null || sudo apt-get install -y --no-install-recommends ninja-build
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973" ./scripts/build-sherpa-onnx-android.sh
+
       - name: Prepare the pinned native keyboard foundation
         run: python3 scripts/prepare-heliboard.py
 
@@ -77,12 +92,15 @@ jobs:
         run: |
           python3 scripts/test-apk-native.py
           python3 scripts/check-apk-native.py app/build/outputs/apk/release/app-release.apk
+          # A release without the recognizer would ship with no microphone key.
+          unzip -l app/build/outputs/apk/release/app-release.apk | grep -q 'lib/arm64-v8a/libobadh_voice.so'
 
       - name: Google Play configuration (unit tests and app bundle, no media API key)
         run: |
           ./gradlew --no-daemon :app:testDebugUnitTest -PplayStore
           ./gradlew --no-daemon :app:bundleRelease -PplayStore -PdebugSign
           unzip -l app/build/outputs/bundle/release/app-release.aab | grep -q 'base/lib/arm64-v8a/libobadh_jni.so'
+          unzip -l app/build/outputs/bundle/release/app-release.aab | grep -q 'base/lib/arm64-v8a/libobadh_voice.so'
 
       - uses: actions/upload-artifact@v4
         with:

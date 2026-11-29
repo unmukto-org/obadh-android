@@ -1,0 +1,6 @@
+{
+  global:
+    Java_org_unmukto_obadh_voice_SherpaNative_*;
+  local:
+    *;
+};
