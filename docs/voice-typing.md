@@ -383,6 +383,24 @@ On the emulator, `ANDROID_SERIAL=emulator-5554 python3 scripts/test-native-voice
 The recordings come from `~/Dev/obadh-voice-models/eval/tts200` (`OBADH_VOICE_EVAL`),
 the set the other two platforms use. They are not in the repository.
 
+Checked by hand on the same emulator, 28 November 2026:
+
+- With the network off, Download shows "Waiting for a connection" and writes nothing;
+  the model is installed six seconds after the network returns.
+- The optimized Google Play configuration (`assembleRelease -PplayStore -PdebugSign`,
+  R8, no KLIPY key), driven only by touches in a separate app: the microphone key
+  starts a dictation, Android's green microphone indicator appears, the model loads
+  (0.64 s, so the JNI names survive R8), and silence ends it with the recording
+  released. That build shows no GIF or sticker controls.
+- Space, Return, backspace and a comma right after or during a dictation: one space,
+  a new line, one character deleted, and a comma attached to the last word.
+- All eight existing suites pass on the debug build with voice typing in it
+  (`test-native-keyboard` 80, `-toolbar` 15, `-appearance` 18, `-layout` 4, `-shift` 4,
+  `-touch` 8, `test-touch-accuracy` 15, `test-bangla-glide` 27).
+
+Not exercised on the emulator: cancelling or losing the connection in the middle of
+the download. It finishes in a few seconds here; the JVM tests cover both.
+
 **Emulator audio.** Start the emulator with `-no-audio` for `--microphone`. With host
 audio on, this AVD hangs and then dies the moment the guest starts recording (most likely macOS
 asking for the microphone on behalf of the emulator process, with nobody to answer).
