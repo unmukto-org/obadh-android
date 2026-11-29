@@ -205,7 +205,7 @@ class MediaSearchActivity : ComponentActivity() {
             }
             if(!MediaPreferences.enabled) {
                 mediaDialog("Enable GIFs and stickers?",
-                    "Your media searches and accepted shares go to KLIPY with a random identifier for this installation. Ordinary typing, surrounding text and clipboard content stay on this device. Ads are disabled for Obadh.",
+                    MEDIA_PRIVACY_SUMMARY,
                     positive="Enable",cancel="Cancel",onCancel={ finish() },
                     onPositive={ MediaPreferences.setEnabled(true);ready=true;load() })
             } else {

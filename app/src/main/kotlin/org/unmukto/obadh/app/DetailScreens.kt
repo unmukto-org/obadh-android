@@ -106,8 +106,9 @@ fun AboutScreen(onBack: () -> Unit) {
             highlightKey = "Build details",
         )
         PreferenceHeading("Online media")
-        PreferenceItem(content={ Text("KLIPY") },supportingContent={ Text("Optional GIFs and stickers are provided by KLIPY. Obadh is independently developed by Unmukto. The provider's artwork and trademarks retain their own rights.") },onClick={
-            context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,android.net.Uri.parse("https://klipy.com/support/api-terms")))
+        // The credit, KLIPY's terms and its privacy policy live on the GIFs & stickers page.
+        PreferenceItem(content={ Text("KLIPY") },supportingContent={ Text("Provides the optional GIFs and stickers. ${org.unmukto.obadh.media.MEDIA_INDEPENDENCE}") },onClick={
+            context.startActivity(android.content.Intent(context,org.unmukto.obadh.media.MediaSettingsActivity::class.java))
         })
         if (details) {
             ValueRow("Engine", AppBuildInfo.engineVersion)
