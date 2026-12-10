@@ -1,6 +1,6 @@
 # GIFs, stickers and local recents
 
-Obadh's optional online GIFs and stickers use KLIPY. Offline sticker packs, their bundled images, local artwork search and pack downloads have been removed. The separate [obadh-stickers repository](https://github.com/unmukto-org/obadh-stickers) remains as historical artwork work; Android no longer ships or downloads its collections. Upgrade cleanup removes previously installed packs, old share files and sticker history without touching the swipe-library download.
+Obadh's optional online GIFs and stickers use KLIPY. Offline sticker packs, their bundled images, local artwork search and pack downloads have been removed. Android no longer ships or downloads any sticker collection. Upgrade cleanup removes previously installed packs, old share files and sticker history without touching the swipe-library download.
 
 Emoji remains on the bottom-row comma/emoji key. The toolbar has separate folded-sticker and GIF wordmark controls. Both use one app-owned implementation, isolated from the Bangla C ABI and upstream Latin typing pipeline. Upstream sees only optional media capability and navigation members in `ObadhExtension`; no KLIPY transport, credentials or cache is part of the HeliBoard overlay. Secondary toolbar controls move into the existing tools surface on narrow keyboards, preserving 48 dp targets.
 
