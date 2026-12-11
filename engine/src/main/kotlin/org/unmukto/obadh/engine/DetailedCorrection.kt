@@ -1,8 +1,9 @@
 package org.unmukto.obadh.engine
 
 /**
- * One ranked correction with the provenance the auto-insert gate is built on.
- * Mirrors the engine's packed record exactly.
+ * One correction from the candidate generator, with the provenance an auto-insert gate reads.
+ * Mirrors the engine's packed record exactly (`obadh_model_detailed`, and the gate section of
+ * `obadh_session_rank`).
  */
 data class DetailedCorrection(
     val text: String,
@@ -17,7 +18,7 @@ data class DetailedCorrection(
      */
     val confidence: Int? = null,
 ) {
-    /** Frozen, append-only source codes (`FstCandidateSource`). Unknown = never auto-replace. */
+    /** Frozen, append-only source codes. 11 is not assigned; an unknown code never auto-replaces. */
     object Source {
         const val EXACT = 0
         const val EDIT_DISTANCE = 1
@@ -30,7 +31,6 @@ data class DetailedCorrection(
         const val ROMAN_REPAIR_EXACT = 8
         const val ENGLISH_LOANWORD_EXACT = 9
         const val ENGLISH_LOANWORD_FUZZY = 10
-        const val EMOTICON_EXACT = 11
         /** The learned roman-to-Bangla channel; carries a calibrated confidence. */
         const val TRANSLITERATION = 12
     }
