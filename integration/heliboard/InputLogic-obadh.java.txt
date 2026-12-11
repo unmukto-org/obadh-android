@@ -80,6 +80,7 @@
         if (keyboard == null) return;
         mWordComposer.adviseCapitalizedModeBeforeFetchingSuggestions(
                 getActualCapsMode(settings, KeyboardSwitcher.getInstance().getKeyboardCapsMode()));
+        mWordComposer.setObadhCommitted(obadhCommittedBefore());
         final WordComposer snapshot = mWordComposer.copy();
         final NgramContext context = getNgramContextFromNthPreviousWordForSuggestion(
                 settings.mSpacingAndPunctuations, snapshot.isComposingWord() ? 2 : 1);
@@ -100,4 +101,17 @@
                 });
             } catch (Exception error) { Log.e(TAG, "Obadh suggestions unavailable", error); }
         });
+    }
+
+    /** The committed text before the cursor, without the open word: the context the engine reads. */
+    private String obadhCommittedBefore() {
+        final String open = mWordComposer.isComposingWord() ? mWordComposer.getTypedWord() : "";
+        return helium314.keyboard.latin.obadh.ObadhContext.before(mConnection.getTextBeforeCursor(
+                helium314.keyboard.latin.obadh.ObadhContext.request(open.length()), 0), open);
+    }
+
+    /** A new field or a cursor move the keyboard did not make; an open word keeps its own context. */
+    private void obadhTextBeforeCursorChanged() {
+        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();
+        if (obadh != null && !mWordComposer.isComposingWord()) obadh.textBeforeCursorChanged(obadhCommittedBefore());
     }
