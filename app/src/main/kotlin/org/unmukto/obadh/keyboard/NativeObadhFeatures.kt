@@ -142,7 +142,7 @@ object NativeObadhFeatures : ObadhExtension {
         Timings.openMillis = SystemClock.elapsedRealtime() - started
     }
 
-    /** Read the stored snapshot against the clear marker. Data from before 1.0 is dropped once. */
+    /** Read the stored snapshot against the clear marker. Learning saved in earlier formats is deleted once. */
     private fun loadPersonal(context: Context) {
         dropPreviousFormats(context)
         val marker = files.readMarker()
@@ -160,6 +160,9 @@ object NativeObadhFeatures : ObadhExtension {
         }
         if (marker > personal.generation) personal.clear(marker)
         personalLoaded = true
+        // A store saved before a clear the keyboard never applied imports as empty, but its bytes
+        // are still on disk: write the store again so the cleared learning leaves storage too.
+        if (marker > 0 && bytes != null) scheduleSave()
     }
 
     /** The earlier learning formats do not import into the engine's store: deleted, once. */
