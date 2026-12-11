@@ -1,18 +1,19 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Offline vocabulary derivation only. Runtime Android still uses the unchanged engine C ABI.
+//! Offline vocabulary derivation only: the keyboard reads the derived asset, never this tool.
 use fst::{Map, Streamer};
 use obadh_engine::cabi;
-use std::{collections::HashMap, env, fs};
+use std::{collections::HashMap, env, fs, ptr};
 
-fn transliterate(engine: *const obadh_engine::ObadhEngine, roman: &str) -> String {
+/// The literal tap typing shows for these keys: the keyboard's own preview path.
+fn transliterate(roman: &str) -> String {
     let mut output = vec![0u8; 512];
     let length = unsafe {
-        cabi::obadh_transliterate(
-            engine,
+        cabi::obadh_transliterate_keys(
             roman.as_ptr(),
             roman.len(),
             output.as_mut_ptr(),
             output.len(),
+            ptr::null_mut(),
         )
     };
     assert!(length < output.len());
@@ -93,19 +94,18 @@ fn inverse(word: &str, consonants: &HashMap<String, String>) -> Option<String> {
 fn main() {
     assert_eq!(
         cabi::obadh_abi_version(),
-        3,
+        4,
         "Review gesture tooling for a changed engine ABI"
     );
     let args: Vec<String> = env::args().collect();
     assert_eq!(args.len(), 3, "gesture-lexicon <bn.fst> <output.tsv>");
-    let engine = cabi::obadh_engine_new();
     let mut consonants = HashMap::new();
     // Preferred everyday key paths first; all spellings are verified by the engine.
     for token in
         "k kh g gh Ng c ch j jh NG T Th D Dh N t th d dh n p ph b bh m y r l sh Sh s h R Rh Y w tt"
             .split_whitespace()
     {
-        let text = transliterate(engine, token);
+        let text = transliterate(token);
         if text.chars().all(|c| matches!(c, '\u{0980}'..='\u{09ff}')) {
             consonants.entry(text).or_insert_with(|| token.to_string());
         }
@@ -131,9 +131,9 @@ fn main() {
         if !(2..=28).contains(&roman.len()) || !roman.bytes().all(|b| b.is_ascii_alphabetic()) {
             continue;
         }
-        // Never ship an inferred reverse spelling unless the public C ABI reproduces
+        // Never ship an inferred reverse spelling unless the C ABI's keys path reproduces
         // the exact lexicon word. Case folds affect geometry, not the chosen Bangla.
-        if transliterate(engine, &roman) != word {
+        if transliterate(&roman) != word {
             continue;
         }
         output.push_str(&format!(
@@ -147,7 +147,7 @@ fn main() {
         // Keep at most three extra paths per word, and verify before case-folding.
         for (from, to) in [("bh", "v"), ("ph", "f"), ("y", "z")] {
             let alias = roman.replace(from, to);
-            if alias != roman && transliterate(engine, &alias) == word {
+            if alias != roman && transliterate(&alias) == word {
                 output.push_str(&format!(
                     "{}\t{}\t{}\n",
                     alias.to_ascii_lowercase(),
@@ -162,7 +162,6 @@ fn main() {
             break;
         }
     }
-    unsafe { cabi::obadh_engine_free(engine) };
     fs::write(&args[2], output).unwrap();
     println!("Derived {spellings} C-ABI-verified spellings for {accepted} Bangla words.");
 }
