@@ -1,0 +1,4 @@
+cases.json and gate.json: tests/typing-cases in obadh_engine at tag v1.0.0
+(commit b602e52a68da4a1541755dab00e531f94f1a307f), copied unchanged.
+TypingCasesTest runs the cases Android's policies apply to; README.md in that
+directory explains the format.

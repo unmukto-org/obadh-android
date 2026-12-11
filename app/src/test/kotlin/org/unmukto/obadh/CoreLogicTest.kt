@@ -3,53 +3,16 @@ package org.unmukto.obadh
 import org.junit.Assert.*
 import org.junit.Test
 import org.unmukto.obadh.engine.*
-
-private class FakeEngine : BanglaTypingEngine {
-    override fun transliterate(input: String) = "<$input>"
-    override fun compositionSuggestions(romanInput: String, limit: Int) = emptyList<String>()
-    override fun autosuggestSuggestions(context: String, limit: Int) = emptyList<String>()
-}
-
-private class FakeDocument(var text: String = "") : TextDocumentEditing {
-    override val contextBeforeInput get() = text
-    override fun insertText(text: String) { this.text += text }
-    override fun deleteBackward() { text = text.dropLast(1) }
-    override fun deleteBeforeCursor(charCount: Int) { text = text.dropLast(charCount) }
-}
-
-/** A host whose key-event deletes land late: deleteBackward is a no-op until later. */
-private class LaggyKeyEventDocument(var text: String) : TextDocumentEditing {
-    override val contextBeforeInput get() = text
-    override fun insertText(text: String) { this.text += text }
-    override fun deleteBackward() { /* applied after our next read */ }
-    override fun deleteBeforeCursor(charCount: Int) { text = text.dropLast(charCount) }
-}
+import org.unmukto.obadh.engine.ObadhPersonal.Event
 
 class CoreLogicTest {
-    @Test fun khandaTaShortcutOnlyForSingleQ() {
-        assertEquals("sot``", KeyboardComposer.engineInput("sotq"))
-        assertEquals("tqq", KeyboardComposer.engineInput("tqq"))
-        assertEquals("Ut``", KeyboardComposer.engineInput("Utq"))
-    }
+    private fun correction(text: String, source: Int, edit: Int = 0, frequency: Long = 50_000, confidence: Int? = null, repair: Int? = null) =
+        DetailedCorrection(text, source, edit, repair, frequency, confidence)
 
     @Test fun backspaceRemovesQQAsOneUnit() {
-        val c = KeyboardComposer(FakeEngine())
-        "baqq".forEach { c.append(it.toString()) }
-        c.deleteBackward()
-        assertEquals("ba", c.romanBuffer)
-        val d = KeyboardComposer(FakeEngine())
-        "qqq".forEach { d.append(it.toString()) }
-        d.deleteBackward()
-        assertEquals("qq", d.romanBuffer)
-    }
-
-    @Test fun staleAutocorrectResultIsDropped() {
-        val c = KeyboardComposer(FakeEngine())
-        c.append("a")
-        val stale = c.generation
-        c.append("b")
-        c.mergeAutocorrectCandidates(listOf("x"), stale)
-        assertEquals(1, c.activeSuggestions.size)
+        assertEquals(2, RomanInputRules.deleteCount("baqq"))
+        assertEquals(1, RomanInputRules.deleteCount("qqq"))
+        assertEquals(1, RomanInputRules.deleteCount("ba"))
     }
 
     @Test fun gateRejectsUnknownAndCompletionChannels() {
@@ -65,85 +28,6 @@ class CoreLogicTest {
         val c = DetailedCorrection("মানুষ", DetailedCorrection.Source.CONSONANT_CONFUSION, 3, null, 95_278)
         assertTrue(AutoInsertGate.shouldAutoInsert(49, c, false))
         assertFalse(AutoInsertGate.shouldAutoInsert(5_000, c, false))
-    }
-
-    @Test fun emoticonAlternativesNeverReplaceLiteralAutomatically() {
-        val emoji = DetailedCorrection("😃", DetailedCorrection.Source.EMOTICON_EXACT, 0, 0, Long.MAX_VALUE)
-        assertFalse(AutoInsertGate.shouldAutoInsert(0, emoji, false))
-        val composer = KeyboardComposer(FakeEngine())
-        composer.append(":)")
-        composer.mergeAutocorrectCandidates(listOf(emoji.text), composer.generation)
-        composer.resolveAutocorrectTarget(true, 0, listOf(emoji)) { false }
-        assertEquals("<:)>", composer.commitText)
-        assertEquals(listOf("<:)>", "😃"), composer.activeSuggestions.map { it.text })
-    }
-
-    @Test fun appendOnlyRenderingInsertsTailWithoutDeleting() {
-        val doc = FakeDocument()
-        val ctl = TextCompositionController()
-        ctl.setComposition("বা", doc)
-        ctl.setComposition("বাং", doc)
-        assertEquals("বাং", doc.text)
-        assertEquals("বাং", ctl.composedText)
-    }
-
-    @Test fun reshapeReplacesOnlyChangedSuffix() {
-        val doc = FakeDocument("hello ")
-        val ctl = TextCompositionController()
-        ctl.setComposition("কি", doc)
-        ctl.setComposition("কো", doc)
-        assertEquals("hello কো", doc.text)
-    }
-
-    @Test fun rewriteNeverEatsThePrecedingSpace() {
-        // "jukto borrno": a reshape of the second word must leave "যুক্ত " intact,
-        // even on a host that applies key-event deletes late.
-        val doc = LaggyKeyEventDocument("যুক্ত ")
-        val ctl = TextCompositionController()
-        listOf("ব", "বর", "বর্", "বর্ন", "বর্ণ").forEach { ctl.setComposition(it, doc) }
-        ctl.setComposition("বর্ণ", doc)
-        assertEquals("যুক্ত বর্ণ", doc.text)
-        ctl.setComposition("বরণ", doc)
-        assertEquals("যুক্ত বরণ", doc.text)
-    }
-
-    @Test fun movedCursorNeverDeletesForeignText() {
-        val doc = FakeDocument()
-        val ctl = TextCompositionController()
-        ctl.setComposition("আমি", doc)
-        doc.text = "other" // host changed text under us
-        ctl.setComposition("আমার", doc)
-        assertEquals("otherআমার", doc.text)
-    }
-
-    @Test fun packedStringListRoundTrips() {
-        val a = "আমি".toByteArray(); val b = byteArrayOf()
-        fun le(n: Int) = byteArrayOf(n.toByte(), (n shr 8).toByte(), (n shr 16).toByte(), (n shr 24).toByte())
-        val bytes = le(2) + le(a.size) + a + le(b.size) + b
-        assertEquals(listOf("আমি", ""), PackedRecords.parseStringList(bytes))
-    }
-
-    @Test fun packedDetailedRecordsCarryTheV3Confidence() {
-        fun u16(n: Int) = byteArrayOf(n.toByte(), (n shr 8).toByte())
-        fun u32(n: Int) = byteArrayOf(n.toByte(), (n shr 8).toByte(), (n shr 16).toByte(), (n shr 24).toByte())
-        fun u64(n: Long) = ByteArray(8) { (n shr (8 * it)).toByte() }
-        fun record(text: String, source: Int, edit: Int, repair: Int, freq: Long, confidence: Int): ByteArray {
-            val t = text.toByteArray()
-            return u32(t.size) + t + byteArrayOf(source.toByte()) + u16(edit) + u16(repair) + u64(freq) + u16(confidence)
-        }
-        val bytes = u32(2) +
-            record("ভালো", DetailedCorrection.Source.TRANSLITERATION, 2, 0xFFFF, 120_000, 944) +
-            record("মানুষ", DetailedCorrection.Source.CONSONANT_CONFUSION, 3, 0, 95_278, 0xFFFF)
-        val parsed = PackedRecords.parseDetailedCorrections(bytes)
-        assertEquals(
-            listOf(
-                DetailedCorrection("ভালো", 12, 2, null, 120_000, 944),
-                DetailedCorrection("মানুষ", 7, 3, 0, 95_278, null),
-            ),
-            parsed,
-        )
-        // A record cut before its trailing confidence is incomplete and dropped.
-        assertEquals(parsed.take(1), PackedRecords.parseDetailedCorrections(bytes.copyOf(bytes.size - 1)))
     }
 
     @Test fun learnedChannelFiresOnConfidence() {
@@ -164,15 +48,71 @@ class CoreLogicTest {
     }
 
     @Test fun oneAndTwoLetterWordsAreNeverAutoCorrected() {
+        val gate = listOf(correction("সঠিক", DetailedCorrection.Source.TRANSLITERATION, confidence = 990))
         for ((roman, fires) in listOf("a" to false, "ab" to false, "abr" to true, "Nar" to false)) {
-            val composer = KeyboardComposer(FakeEngine())
-            roman.forEach { composer.append(it.toString()) }
-            composer.mergeAutocorrectCandidates(listOf("সঠিক"), composer.generation)
-            composer.resolveAutocorrectTarget(true, 0, listOf(
-                DetailedCorrection("সঠিক", DetailedCorrection.Source.TRANSLITERATION, 0, null, 50_000, 990),
-            )) { false }
-            assertEquals(roman, if (fires) "সঠিক" else null, composer.autocorrectTarget)
+            val target = AutoInsertGate.resolve(roman, "লিটারাল", gate, listOf("লিটারাল", "সঠিক"), true, 0) { false }
+            assertEquals(roman, if (fires) "সঠিক" else null, target)
         }
+    }
+
+    @Test fun gateReadsGeneratorOrderAndNeedsTheTargetShown() {
+        val gate = listOf(
+            correction("ভালো", DetailedCorrection.Source.TRANSLITERATION, confidence = 944),
+            correction("ভলো", DetailedCorrection.Source.TRANSLITERATION, confidence = 0),
+        )
+        assertEquals("ভালো", AutoInsertGate.resolve("valo", "ভাল", gate, listOf("ভাল", "ভলো", "ভালো"), true, 7005) { false })
+        // Only the first record that differs from the literal is judged; a shown list without it refuses.
+        assertNull(AutoInsertGate.resolve("valo", "ভাল", gate, listOf("ভাল", "ভলো"), true, 7005) { false })
+        assertNull(AutoInsertGate.resolve("valo", "ভাল", gate.reversed(), listOf("ভাল", "ভলো", "ভালো"), true, 7005) { false })
+        // Off, or a protected literal or top: the literal stays.
+        assertNull(AutoInsertGate.resolve("valo", "ভাল", gate, listOf("ভাল", "ভালো"), false, 7005) { false })
+        assertNull(AutoInsertGate.resolve("valo", "ভাল", gate, listOf("ভাল", "ভালো"), true, 7005) { it == "ভাল" })
+        assertNull(AutoInsertGate.resolve("valo", "ভাল", gate, listOf("ভাল", "ভালো"), true, 7005) { it == "ভালো" })
+    }
+
+    @Test fun exactLoanwordsReplaceEvenWithAutoInsertOff() {
+        val gate = listOf(
+            correction("কম্পিউটার", DetailedCorrection.Source.ENGLISH_LOANWORD_EXACT, repair = 0),
+            correction("কম্পুটের", DetailedCorrection.Source.EDIT_DISTANCE, edit = 1),
+        )
+        assertEquals("কম্পিউটার", AutoInsertGate.resolve("computer", "কম্পুটের", gate, emptyList(), false, 0) { true })
+        assertNull(AutoInsertGate.resolve("computer", "কম্পিউটার", gate, emptyList(), true, 0) { false })
+    }
+
+    @Test fun barShowsLiteralThenLearnedOrderWithTheTargetBesideIt() {
+        val shown = ObadhBar.shown("ভাল", listOf("ভালো", "ভাল", "", "বলো", "ভলো", "ভালোই", "ভালই", "ভালে"))
+        assertEquals(listOf("ভাল", "ভালো", "বলো", "ভলো", "ভালোই", "ভালই"), shown)
+        assertEquals(listOf("ভাল", "ভলো", "ভালো", "বলো", "ভালোই", "ভালই"), ObadhBar.typing(shown, "ভলো"))
+        assertEquals(shown, ObadhBar.typing(shown, null))
+    }
+
+    @Test fun wordEmojiTapsFollowThePhraseOrReplaceTheWord() {
+        assertEquals(WordEmojiPolicy.Pick.REPLACE_WORD, WordEmojiPolicy.pick(1, wordOpen = true))
+        assertEquals(WordEmojiPolicy.Pick.FOLLOW_PHRASE, WordEmojiPolicy.pick(2, wordOpen = true))
+        assertEquals(WordEmojiPolicy.Pick.FOLLOW_PHRASE, WordEmojiPolicy.pick(3, wordOpen = true))
+        assertEquals(WordEmojiPolicy.Pick.AT_CARET, WordEmojiPolicy.pick(2, wordOpen = false))
+        assertEquals(WordEmojiPolicy.Pick.AT_CARET, WordEmojiPolicy.pick(1, wordOpen = false))
+    }
+
+    @Test fun commitsMapToLearningEvents() {
+        val typed = LearningPolicy.COMMIT_TYPED
+        val manual = LearningPolicy.COMMIT_MANUAL_PICK
+        val decided = LearningPolicy.COMMIT_DECIDED
+        fun event(typedWord: String, keys: String, chosen: String, type: Int, gesture: Boolean = false, resumed: Boolean = false, fragment: Boolean = false) =
+            LearningPolicy.event(typedWord, keys, chosen, type, gesture, resumed, fragment)
+        assertEquals(Event.TYPED, event("ভাল", "val", "ভাল", typed))
+        assertEquals(Event.AUTO_KEPT, event("ভাল", "valo", "ভালো", decided))
+        assertEquals(Event.EXPLICIT_KEEP, event("ভাল", "valo", "ভাল", manual))
+        assertEquals(Event.TAPPED, event("ভাল", "valo", "ভালো", manual))
+        assertEquals(Event.TAPPED, event("", "", "ভালো", manual)) // a next word
+        assertEquals(Event.TAPPED, event("ভাল", "", "ভালো", manual, resumed = true))
+        assertNull(event("ভালো", "", "ভালো", manual, resumed = true))
+        assertNull(event("ভালো", "", "ভালো", typed, resumed = true))
+        assertEquals(Event.AUTO_KEPT, event("বাংলা", "", "বাংলা", typed, gesture = true))
+        assertEquals(Event.TAPPED, event("বাংলা", "", "বাঙলা", manual, gesture = true))
+        assertNull(event("ভাল", "valo", "ভাল", typed, fragment = true))
+        assertNull(event("ভাল", "valo", "❤️", manual)) // emoji teach nothing
+        assertNull(event("১২৩", "", "১২৩", typed)) // nor digits
     }
 
     @Test fun smartPunctuation() {
