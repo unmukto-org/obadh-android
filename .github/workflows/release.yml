@@ -90,8 +90,14 @@ jobs:
       - name: Check Bangla gesture model provenance
         run: python3 scripts/check-bangla-gesture.py
 
+      - name: Build the bridge for the host
+        working-directory: rust/obadh-jni
+        run: cargo build --release --locked
+
       - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :keyboard:testDebugUnitTest :app:lintDebug
+        env:
+          OBADH_REQUIRE_ENGINE: "1"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest :app:lintDebug
 
       - name: Restore the signing key
         env:

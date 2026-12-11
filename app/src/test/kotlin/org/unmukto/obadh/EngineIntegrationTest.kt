@@ -20,6 +20,26 @@ class EngineIntegrationTest {
         assertEquals("1.0.0", EngineInfo.version())
     }
 
+    /** The iOS real-data cases at space, on exactly the files models.lock pins. */
+    @Test fun theCalibrationCasesHoldOnThePinnedModels() {
+        val model = RealEngine.requireModel()
+        assertEquals("8f33a11d4dd72cf3".toULong(16).toLong(), model.fingerprint)
+        ObadhSession(model, null).use { session ->
+            fun space(keys: String): String? {
+                val literal = ObadhKeys.literal(keys)
+                val ranking = session.rank("", keys, now, ObadhSession.MAX_LIST)
+                val shown = ObadhBar.shown(literal, ranking.items.map { it.text })
+                return AutoInsertGate.resolve(keys, literal, ranking.gate!!, shown, true, model.frequency(literal)) { false }
+            }
+            mapOf("valo" to "ভালো", "plz" to "প্লিজ", "jonno" to "জন্য", "bondu" to "বন্ধু", "banhla" to "বাংলা", "manus" to "মানুষ")
+                .forEach { (keys, word) -> assertEquals(keys, word, space(keys)) }
+            listOf("amar", "tumi", "kemon", "bangla", "korchi", "ami").forEach { assertNull(it, space(it)) }
+            listOf("TrYak", "kSh", "praNer", "12").forEach { keys ->
+                assertTrue(keys, model.detailed(keys, ObadhSession.MAX_LIST).none { it.source == DetailedCorrection.Source.TRANSLITERATION })
+            }
+        }
+    }
+
     @Test fun theBarAndTheGateReadOneAnswer() {
         val model = RealEngine.requireModel()
         ObadhSession(model, null).use { session ->
