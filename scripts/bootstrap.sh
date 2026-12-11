@@ -3,7 +3,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 command -v cargo >/dev/null || { echo "install rustup first: https://rustup.rs"; exit 1; }
 command -v cargo-ndk >/dev/null || cargo install cargo-ndk
-"$here/sync-models.sh"
+python3 "$here/fetch-models.py"
 "$here/build-rust-android.sh"
 # Voice typing's recognizer needs cmake and ninja. Without them the app still builds,
 # with no microphone key (docs/voice-typing.md).

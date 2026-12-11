@@ -19,12 +19,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The models are shared byte-for-byte with iOS and synced from its repo (docs/build-and-release.md).
-      - uses: actions/checkout@v4
-        with:
-          repository: unmukto-org/obadh-ios
-          path: obadh-ios
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -51,11 +45,11 @@ jobs:
       - name: Android SDK and pinned NDK
         run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "ndk;27.0.12077973"
 
-      - name: Sync models and build the native library
-        env:
-          OBADH_MODELS_SRC: ${{ github.workspace }}/obadh-ios/Resources/ObadhModels
+      # The model files come from the models.lock of the obadh_engine crate Cargo resolves,
+      # downloaded from Hugging Face and verified by SHA-256 (docs/build-and-release.md).
+      - name: Fetch models and build the native library
         run: |
-          ./scripts/sync-models.sh
+          python3 scripts/fetch-models.py
           ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.0.12077973" ./scripts/build-rust-android.sh
 
       # Voice typing's recognizer, built from source without text to speech (docs/voice-typing.md).
@@ -79,8 +73,15 @@ jobs:
       - name: Check Bangla gesture model provenance
         run: python3 scripts/check-bangla-gesture.py
 
+      # The real-engine unit tests load the bridge built for the host and must not skip here.
+      - name: Build the bridge for the host
+        working-directory: rust/obadh-jni
+        run: cargo build --release --locked
+
       - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :keyboard:testDebugUnitTest :app:lintDebug
+        env:
+          OBADH_REQUIRE_ENGINE: "1"
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest :app:lintDebug
 
       - name: Build debug APK
         run: ./gradlew --no-daemon :app:assembleDebug
