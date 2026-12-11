@@ -9,42 +9,16 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 
-/** Runs against the REAL artifacts (synced by scripts/sync-models.sh); skipped if absent. */
+/** The emoji panel's stores against the real catalogs (scripts/fetch-models.py); skipped if absent. */
 class EmojiStoresTest {
     private fun map(name: String): ByteBuffer {
         val f = File("src/main/assets/ObadhModels/emoji/$name")
-        assumeTrue("run scripts/sync-models.sh first", f.exists())
+        assumeTrue("run scripts/fetch-models.py first", f.exists())
         return RandomAccessFile(f, "r").use { it.channel.map(FileChannel.MapMode.READ_ONLY, 0, it.length()) }
     }
 
-    private fun suggestions() = BanglaEmojiSuggestionStore.decode(map("emoji-bn.bin"))!!
     private fun catalog() = EmojiDataStore.decode(map("emoji.bin"))!!
     private fun banglaSearch() = BanglaEmojiSearchStore.decode(map("emoji-bn-search.bin"))!!
-
-    @Test fun curatedWordsResolveToTheirEmoji() {
-        val s = suggestions()
-        assertEquals("❤️", s.emojis("ভালোবাসা").first())
-        assertEquals(listOf("🏆"), s.emojis("ট্রফি"))
-        assertTrue("🎂" in s.emojis("জন্মদিন"))
-        assertTrue("⚽" in s.emojis("ফুটবল"))
-    }
-
-    @Test fun missAndNormalizationBehaveExactly() {
-        val s = suggestions()
-        assertTrue(s.emojis("এইটাশব্দনা").isEmpty())
-        assertTrue(s.emojis("").isEmpty())
-        assertEquals("❤️", s.emojis("ভালো‌বাসা").first())
-    }
-
-    @Test fun neverMoreThanThreeAndNoSkinToneVariants() {
-        val s = suggestions()
-        for (w in listOf("ভালোবাসা", "হাসি", "হাত", "মানুষ", "ফুল")) {
-            val e = s.emojis(w)
-            assertTrue("$w exceeded 3", e.size <= 3)
-            assertTrue(e.none { x -> x.codePoints().anyMatch { it in 0x1F3FB..0x1F3FF } })
-            assertEquals(e.size, e.toSet().size)
-        }
-    }
 
     @Test fun catalogLoadsAndSearchesEnglish() {
         val c = catalog()

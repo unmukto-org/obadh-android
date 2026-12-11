@@ -120,6 +120,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    // The real-engine tests load the host build of the bridge (cargo build --release in
+    // rust/obadh-jni) and read the fetched models; without them they are skipped.
+    testOptions { unitTests.all { it.systemProperty("java.library.path", rootProject.file("rust/obadh-jni/target/release").path) } }
     // The models are NOT stored uncompressed any more. The engine opens them by path, so the first
     // launch copies them out of the APK to private storage regardless; letting the APK deflate them
     // cuts the download by about 24 MB (the n-gram falls to ~36%, the autocorrect FST to ~50%) at the
@@ -146,4 +149,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
