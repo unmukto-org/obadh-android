@@ -23,6 +23,9 @@ object KeyboardDataCommands {
                     if (continuation.isActive) continuation.resume(resultCode == 1)
                 }
             }
+            // The marker goes first: once raised, no stored learning imports again, even if the
+            // keyboard process never answers.
+            if (!clipboard) PersonalFiles(context.filesDir).raiseMarker()
             context.sendBroadcast(Intent(context, KeyboardDataReceiver::class.java)
                 .putExtra("clipboard", clipboard).putExtra("reply", reply))
         }

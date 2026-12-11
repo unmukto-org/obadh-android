@@ -5,7 +5,7 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 
-/** Opens the emoji artifacts from the installed models directory, memory-mapped. */
+/** Opens the emoji panel's catalogs from the installed models directory, memory-mapped. */
 object EmojiModels {
     private fun map(file: File): ByteBuffer? {
         if (!file.exists()) return null
@@ -14,16 +14,11 @@ object EmojiModels {
         }.getOrNull()
     }
 
-    /** Small index, hit on the typing path: load at startup. */
-    fun suggestionStore(modelsDir: File): BanglaEmojiSuggestionStore =
-        map(File(modelsDir, "emoji/emoji-bn.bin"))?.let(BanglaEmojiSuggestionStore::decode)
-            ?: BanglaEmojiSuggestionStore.EMPTY
-
-    /** ~1 MB catalog: load lazily, off the main thread, when the panel first opens. */
+    /** ~1 MB catalog: names, keywords and variants for the panel, search and recents. */
     fun dataStore(modelsDir: File): EmojiDataStore =
         map(File(modelsDir, "emoji/emoji.bin"))?.let(EmojiDataStore::decode) ?: EmojiDataStore.EMPTY
 
-    /** Loaded only when emoji search is switched to Bangla. */
+    /** The Bangla search index for the panel. */
     fun banglaSearchStore(modelsDir: File): BanglaEmojiSearchStore =
         map(File(modelsDir, "emoji/emoji-bn-search.bin"))?.let(BanglaEmojiSearchStore::decode)
             ?: BanglaEmojiSearchStore.EMPTY
