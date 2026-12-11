@@ -83,9 +83,9 @@ def apply(main, replace):
         '            : obadhTablet && (isLandscape || res.getConfiguration().smallestScreenWidthDp >= 768));')
     word = base / 'latin/WordComposer.java'
     replace(word, '    private String mCombiningSpec;',
-        '    private boolean mObadhEditingFragment;\n    public boolean isObadhEditingFragment() { return mObadhEditingFragment; }\n    public void markObadhEditingFragment() { mObadhEditingFragment = true; }\n    private long mObadhGeneration;\n    public long getObadhGeneration() { return mObadhGeneration; }\n    private String mObadhRoman = "";\n    public String getObadhRoman() { return mObadhRoman; }\n    public boolean isObadh() { return "bn_obadh".equals(mCombiningSpec); }\n    private String mCombiningSpec;')
+        '    private boolean mObadhEditingFragment;\n    public boolean isObadhEditingFragment() { return mObadhEditingFragment; }\n    public void markObadhEditingFragment() { mObadhEditingFragment = true; }\n    private long mObadhGeneration;\n    public long getObadhGeneration() { return mObadhGeneration; }\n    private String mObadhRoman = "";\n    public String getObadhRoman() { return mObadhRoman; }\n    private String mObadhCommitted = "";\n    public String getObadhCommitted() { return mObadhCommitted; }\n    public void setObadhCommitted(final String committed) { mObadhCommitted = committed; }\n    public boolean isObadh() { return "bn_obadh".equals(mCombiningSpec); }\n    private String mCombiningSpec;')
     replace(word, '    private WordComposer(WordComposer other) {\n        mEvents = null;',
-        '    private WordComposer(WordComposer other) {\n        mObadhEditingFragment = other.mObadhEditingFragment;\n        mObadhGeneration = other.mObadhGeneration;\n        mObadhRoman = other.mObadhRoman;\n        mCombiningSpec = other.mCombiningSpec;\n        mEvents = null;')
+        '    private WordComposer(WordComposer other) {\n        mObadhEditingFragment = other.mObadhEditingFragment;\n        mObadhGeneration = other.mObadhGeneration;\n        mObadhRoman = other.mObadhRoman;\n        mObadhCommitted = other.mObadhCommitted;\n        mCombiningSpec = other.mCombiningSpec;\n        mEvents = null;')
     replace(word, '    public void reset() {', '    public void reset() {\n        mObadhEditingFragment = false;')
     replace(word, '        int oldSize = mCodePointSize;',
         '        mObadhGeneration++;\n        mObadhRoman = mCombinerChain.getObadhRoman();\n        int oldSize = mCodePointSize;')
@@ -114,6 +114,14 @@ def apply(main, replace):
         '        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();\n'
         '        if (obadh != null) obadh.startInput();\n'
         '        mWordComposer.restartCombining(obadh == null ? combiningSpec : obadh.combiningSpec(combiningSpec, settingsValues));')
+    replace(logic, '        mConnection.tryFixIncorrectCursorPosition();\n        cancelDoubleSpacePeriodCountdown();',
+        '        mConnection.tryFixIncorrectCursorPosition();\n'
+        '        obadhTextBeforeCursorChanged();\n'
+        '        cancelDoubleSpacePeriodCountdown();')
+    # A cursor move the keyboard did not make: the engine resynchronizes its context.
+    replace(logic, '        // The cursor has been moved : we now accept to perform recapitalization\n',
+        '        obadhTextBeforeCursorChanged();\n'
+        '        // The cursor has been moved : we now accept to perform recapitalization\n')
     replace(logic, '        Event processedEvent = mWordComposer.processEvent(event);',
         '        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();\n'
         '        final int romanCodePoint = event.getCodePoint();\n'
@@ -132,8 +140,9 @@ def apply(main, replace):
         '        Event processedEvent = mWordComposer.processEvent(event);')
     replace(logic, '        // Add the word to the user history dictionary\n        performAdditionToUserHistoryDictionary',
         '        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();\n'
-        '        if (obadh != null) obadh.committed(mWordComposer.getTypedWord(), chosenWord,\n'
-        '            commitType == LastComposedWord.COMMIT_TYPE_MANUAL_PICK, settingsValues, ngramContext);\n'
+        '        if (obadh != null) obadh.committed(mWordComposer, chosenWord, commitType, settingsValues,\n'
+        '            helium314.keyboard.latin.obadh.ObadhContext.before(mConnection.getTextBeforeCursor(\n'
+        '                helium314.keyboard.latin.obadh.ObadhContext.request(chosenWord.length()), 0), chosenWord));\n'
         '        // Add the word to the user history dictionary\n        performAdditionToUserHistoryDictionary')
     # Backspace right after a commit that changed the typed word reuses the native revert;
     # Obadh only learns from it, keeping that spelling from future auto-insert.
@@ -173,7 +182,16 @@ def apply(main, replace):
     replace(logic, '                if (suggestedWords.size() > 1 || typedWordString.length() <= 1) {',
         '                if (suggestedWords.mObadhGeneration >= 0 || suggestedWords.size() > 1 || typedWordString.length() <= 1) {')
     replace(base / 'latin/SuggestedWords.java', '        public final String mWord;',
-        '        public boolean mObadhLiteral;\n        public final String mWord;')
+        '        public boolean mObadhLiteral;\n        public boolean mObadhFollowsPhrase;\n        public final String mWord;')
+    replace(logic, '        commitChosenWord(settingsValues, suggestion, LastComposedWord.COMMIT_TYPE_MANUAL_PICK, LastComposedWord.NOT_A_SEPARATOR);\n'
+        '        mConnection.endBatchEdit();\n        // Don\'t allow cancellation of manual pick',
+        '        if (suggestionInfo.mObadhFollowsPhrase && mWordComposer.isComposingWord()) {\n'
+        '            // The emoji follows the phrase: the open word commits as typed, then a space.\n'
+        '            commitTyped(settingsValues, LastComposedWord.NOT_A_SEPARATOR);\n'
+        '            mConnection.commitText(" ", 1);\n'
+        '        }\n'
+        '        commitChosenWord(settingsValues, suggestion, LastComposedWord.COMMIT_TYPE_MANUAL_PICK, LastComposedWord.NOT_A_SEPARATOR);\n'
+        '        mConnection.endBatchEdit();\n        // Don\'t allow cancellation of manual pick')
     replace(base / 'latin/SuggestedWords.java', '    public String getLabel(final int index) {\n        return mSuggestedWordInfoList.get(index).mWord;',
         '    public String getLabel(final int index) {\n'
         '        final var info = mSuggestedWordInfoList.get(index);\n'
@@ -281,6 +299,7 @@ def apply(main, replace):
         '        if (handler.hasPendingUpdateSuggestions() || mWordComposer.isObadh()) {')
     replace(logic, '            performUpdateSuggestionStripSync(settingsValues, SuggestedWords.INPUT_STYLE_TYPING);',
         '            mObadhCommitQuery = true;\n'
+        '            mWordComposer.setObadhCommitted(obadhCommittedBefore());\n'
         '            mObadhSuggestionRequest.incrementAndGet();\n'
         '            try { performUpdateSuggestionStripSync(settingsValues, SuggestedWords.INPUT_STYLE_TYPING); }\n'
         '            finally { mObadhCommitQuery = false; }')

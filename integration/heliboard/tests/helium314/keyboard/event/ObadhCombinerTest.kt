@@ -70,9 +70,10 @@ class ObadhCombinerTest {
     }
 
     @Test fun oddTrailingQAndKhandaTaMatchObadhInputRules() {
+        // The engine applies the khanda-ta escape itself: the converter sees the keys as typed.
         val combiner = ObadhCombiner { it }
         type(combiner, "tq")
-        assertEquals("t``", combiner.combiningStateFeedback)
+        assertEquals("tq", combiner.combiningStateFeedback)
         type(combiner, "q")
         assertEquals("tqq", combiner.combiningStateFeedback)
         type(combiner, "q")

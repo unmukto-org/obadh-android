@@ -25,11 +25,18 @@ interface ObadhExtension {
     fun decorate(composer: WordComposer, words: SuggestedWords, settings: SettingsValues): SuggestedWords = words
     fun preferredEmoji(emoji: String): String? = null
     fun emojiVariants(emoji: String): List<String> = emptyList()
-    fun committed(typed: String, chosen: String, manual: Boolean, settings: SettingsValues, context: NgramContext)
+    /**
+     * [chosen] went into the editor for the word [composer] still holds (its typed word, Roman
+     * keys, gesture and resumed state). [commitType] is a `LastComposedWord.COMMIT_TYPE_*`;
+     * [before] is the committed text before the word ([ObadhContext]).
+     */
+    fun committed(composer: WordComposer, chosen: String, commitType: Int, settings: SettingsValues, before: String)
     /** Backspace right after a commit put [typed] back in place of [committed]. */
     fun reverted(typed: String, committed: String, settings: SettingsValues) {}
     fun inputViewStarted() {}
     fun startInput()
+    /** The text before the cursor changed other than by typing: a new field, or a cursor move. */
+    fun textBeforeCursorChanged(before: String) {}
     fun shortcut(trigger: String, settings: SettingsValues): String?
     fun emojiSearch(query: String): List<String>
     fun combiningSpec(spec: String?, settings: SettingsValues): String

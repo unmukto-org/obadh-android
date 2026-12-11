@@ -3,13 +3,13 @@ package helium314.keyboard.event
 
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.common.Constants
-import org.unmukto.obadh.engine.ObadhBridgeClient
+import org.unmukto.obadh.engine.ObadhKeys
 import org.unmukto.obadh.engine.RomanInputRules
 import java.util.ArrayList
 
 /** Obadh owns Bangla conversion; HeliBoard owns the editor and Latin input pipeline. */
 class ObadhCombiner(
-    private val convert: (String) -> String = NativeTransliterator::convert,
+    private val convert: (String) -> String = ObadhKeys::literal,
 ) : Combiner {
     private val roman = StringBuilder()
     private var rendered = ""
@@ -27,7 +27,7 @@ class ObadhCombiner(
             if (RomanInputRules.deleteCount(roman) == 2) roman.setLength(roman.length - 2)
             else roman.delete(roman.length - Character.charCount(roman.codePointBefore(roman.length)), roman.length)
             romanInput = roman.toString()
-            rendered = if (roman.isEmpty()) "" else convert(RomanInputRules.engineInput(roman.toString()))
+            rendered = if (roman.isEmpty()) "" else convert(roman.toString())
             if (roman.isEmpty()) {
                 // Upstream's Hangul/Khipro convention clears the editor's final composing character.
                 return Event.createHardwareKeypressEvent(0x20, Constants.CODE_SPACE, 0, event, event.isKeyRepeat)
@@ -43,7 +43,7 @@ class ObadhCombiner(
         if (!event.isFunctionalKeyEvent && (letter || modifier)) {
             roman.appendCodePoint(cp)
             romanInput = roman.toString()
-            rendered = convert(RomanInputRules.engineInput(roman.toString()))
+            rendered = convert(roman.toString())
             return Event.createConsumedEvent(event)
         }
         // Do not feed punctuation, digits, editor actions or mode switches into transliteration.
@@ -58,13 +58,6 @@ class ObadhCombiner(
 
     companion object {
         /** Called at IME startup, before the first input view is shown. */
-        @JvmStatic fun warmUp() { NativeTransliterator.convert("a") }
-    }
-
-    /** One tiny process-lifetime transliteration handle; no dictionary/model copying on this path. */
-    private object NativeTransliterator {
-        private val engine by lazy { ObadhBridgeClient().apply { initializeTransliteration() } }
-        fun convert(roman: String): String =
-            engine.transliterate(roman)
+        @JvmStatic fun warmUp() { ObadhKeys.literal("a") }
     }
 }
