@@ -3,9 +3,9 @@
 The entries below describe the legacy 0.1.0 canvas host. The current Android native
 host uses different layout and composition machinery; see
 [the integration guide](docs/heliboard-integration.md) and
-[actual editor tests](docs/testing.md). Real-model correction and JNI now have
-emulator coverage; fingerprint pins and physical-host/device diversity remain
-additional validation work.
+[actual editor tests](docs/testing.md). Real-model correction and JNI have
+emulator coverage, and the JVM tests run the real engine; physical-host/device
+diversity remains additional validation work.
 
 Updated: **2026-10-09**. Only open issues and what remains unverified belong here.
 Resolved work belongs in [CHANGELOG.md](CHANGELOG.md). Add dated evidence to the
@@ -20,7 +20,7 @@ was reviewed as a rendering or a unit test, not driven on a device.
 |---|---|---|
 | [KI-003](#ki-003) | Merged words after a space (`jukto borrno`) | Fix shipped, not confirmed |
 | [KI-004](#ki-004) | Physical tablet/vendor-inset validation | Emulator Gboard parity measured |
-| [KI-005](#ki-005) | Engine fingerprint pins and real-data calibration run on the emulator only, not in CI | Gap |
+| [KI-005](#ki-005) | Engine fingerprint pin and real-data calibration in CI | Fix landed, CI run not yet seen |
 | [KI-006](#ki-006) | Voice typing has never run on a phone | Emulator only |
 
 <a id="ki-003"></a>
@@ -52,19 +52,19 @@ phones/tablets, including cutouts and gesture/three-button navigation.
 
 <a id="ki-005"></a>
 
-## KI-005: Engine fingerprint pins and real-data calibration run on the emulator only
+## KI-005: Engine fingerprint pin and real-data calibration in CI
 
-iOS pins the autocorrect, autosuggest and transliteration fingerprints and runs the
-auto-insert calibration against the real artifacts, so an engine bump that silently
-swaps data fails loudly. Since engine 0.10, `scripts/test-native-keyboard.py` does the
-same on the emulator through the debug probe: it pins all three fingerprints to the
-iOS values and runs the iOS calibration cases (`valo`, `plz`, `jonno`, `bondu`,
-`banhla`, `manus` corrected; common words never overridden; deliberate spellings
-never reach the learned channel). CI still runs only the JVM tests, which check the
-gate structurally and never load the native library.
+An engine bump that silently swaps data must fail loudly. `EngineIntegrationTest`
+loads the host build of the bridge and the fetched models, pins the model set's
+fingerprint and runs the iOS calibration cases at space (`valo`, `plz`, `jonno`,
+`bondu`, `banhla`, `manus` corrected; common words never overridden; deliberate
+spellings never reach the learned channel). CI builds the host bridge and runs the
+unit tests with `OBADH_REQUIRE_ENGINE=1`, so these tests fail there instead of
+skipping. `scripts/test-native-keyboard.py` repeats the checks on the emulator
+through the installed APK.
 
-**Acceptance:** CI runs these checks (an instrumented test or the emulator suite),
-so an engine bump cannot merge without them.
+**Acceptance:** one CI run on `main` shows `EngineIntegrationTest` executed, not
+skipped; then remove this entry.
 
 <a id="ki-006"></a>
 
