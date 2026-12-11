@@ -69,8 +69,14 @@ class BanglaEmojiSearchStore private constructor(
     companion object {
         val EMPTY = BanglaEmojiSearchStore(emptyMap(), emptyList())
 
+        /** NFC, without the zero-width joiners Bangla keyboards differ on. */
+        fun normalize(value: String): String =
+            java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFC)
+                .filter { it != '\u200C' && it != '\u200D' }
+                .trim()
+
         fun tokenize(query: String): List<String> =
-            BanglaEmojiSuggestionStore.normalize(query).split(' ', '\t', '\n', ',').filter { it.isNotEmpty() }
+            normalize(query).split(' ', '\t', '\n', ',').filter { it.isNotEmpty() }
 
         fun decode(data: ByteBuffer): BanglaEmojiSearchStore? {
             val b = EmojiBytes(data)

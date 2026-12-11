@@ -46,6 +46,32 @@ object AutoInsertGate {
         return typed.codePointCount(0, typed.length) >= MINIMUM_TYPED_LENGTH && typed.none { it in 'A'..'Z' }
     }
 
+    /**
+     * What space commits for the open word instead of its [literal], or null to keep the
+     * literal. [gate] is the generator's own list (rank's gate section, original order), never
+     * the learned order; [shown] is what the bar offers, which must include the target. An exact
+     * English loanword replaces even with auto-insert off; anything else needs [autoInsert], an
+     * unprotected literal and [shouldAutoInsert].
+     */
+    fun resolve(
+        keys: String,
+        literal: String,
+        gate: List<DetailedCorrection>,
+        shown: Collection<String>,
+        autoInsert: Boolean,
+        literalFrequency: Long,
+        isProtected: (String) -> Boolean,
+    ): String? {
+        val loanword = gate.firstOrNull {
+            it.source == DetailedCorrection.Source.ENGLISH_LOANWORD_EXACT && it.romanRepairCost == 0 && it.text.isNotEmpty()
+        }
+        if (loanword != null) return loanword.text.takeIf { it != literal }
+        if (!autoInsert || !allowsCorrection(keys) || isProtected(literal)) return null
+        val top = gate.firstOrNull { it.text != literal } ?: return null
+        if (!shouldAutoInsert(literalFrequency, top, isProtected(top.text))) return null
+        return top.text.takeIf { it in shown }
+    }
+
     fun maxEditCost(source: Int): Int =
         if (source == DetailedCorrection.Source.CONSONANT_CONFUSION) 3 else 1
 

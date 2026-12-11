@@ -2,75 +2,57 @@ package org.unmukto.obadh.settings
 
 import android.content.Context
 import androidx.core.content.pm.PackageInfoCompat
+import org.unmukto.obadh.engine.ObadhModel
 import java.io.File
 
 /**
- * The engine opens artifacts by filesystem path, and APK assets are not files,
- * so the bundled ObadhModels are copied into app storage once per app version.
- * Runs off the main thread; the keyboard degrades to deterministic-only until done.
+ * The engine maps its files by path, and APK assets are not files, so the bundled models are
+ * copied into app storage once per installed APK: into a directory named for the install,
+ * staged and renamed so a half-copied set is never opened. Older sets are deleted afterwards.
+ * Every model file, obadh-lm included, ships in the APK (scripts/fetch-models.py); this is
+ * the one place that decides where the keyboard reads them from.
+ *
+ * Layout: `models/<install>/` holds the engine's files under their fixed names
+ * ([ObadhModel.FILES], what `obadh_model_open` reads) and `emoji/` the emoji panel's catalogs.
  */
 object ModelInstaller {
     private const val ASSET_ROOT = "ObadhModels"
-    private val FILES = listOf(
-        "autocorrect/bn.fst",
-        "autocorrect/en_bn_loanwords.fst",
-        "autosuggest/autosuggest-ngram-c64.bin",
-        "emoji/emoji.bin",
-        "emoji/emoji-bn.bin",
-        "emoji/emoji-bn-search.bin",
-    )
+    private val PANEL_FILES = listOf("emoji/emoji.bin", "emoji/emoji-bn-search.bin")
 
-    /**
-     * Copied when the APK carries them; the engine degrades without them. The
-     * learned transliteration channel is optional so a build without the model
-     * still types with the rule-based channels.
-     */
-    private val OPTIONAL_FILES = listOf(
-        "autocorrect/translit.bin",
-    )
+    fun modelsRoot(context: Context): File = File(context.applicationContext.filesDir, "models")
 
-    fun modelsDir(context: Context): File = File(context.applicationContext.filesDir, "models")
-
-    /** How long the last copy took, or null if nothing needed copying. For the About/debug tooling. */
+    /** How long the last copy took, or null if nothing needed copying. For the debug tooling. */
     @Volatile var lastInstallMillis: Long? = null
         private set
 
+    /** The directory of the installed set, copying it first when this APK's set is not there. */
     @Synchronized
     fun ensureInstalled(context: Context): File {
         lastInstallMillis = null
         val app = context.applicationContext
-        val dir = modelsDir(app)
-        val stamp = File(dir, ".installed")
-        val version = app.packageManager.getPackageInfo(app.packageName, 0).let {
-            "${it.versionName}:${PackageInfoCompat.getLongVersionCode(it)}"
+        val root = modelsRoot(app)
+        val name = app.packageManager.getPackageInfo(app.packageName, 0).let {
+            "${PackageInfoCompat.getLongVersionCode(it)}-${it.lastUpdateTime}"
         }
-        val complete = FILES.all { File(dir, it).exists() }
-        if (complete && stamp.exists() && stamp.readText() == version) return dir
-
-        val started = android.os.SystemClock.elapsedRealtime()
-        fun install(rel: String) {
-            val target = File(dir, rel)
-            target.parentFile?.mkdirs()
-            val tmp = File(target.path + ".tmp")
-            app.assets.open("$ASSET_ROOT/$rel").use { input -> tmp.outputStream().use { input.copyTo(it) } }
-            check(tmp.renameTo(target)) { "Could not install $rel" }
+        val dir = File(root, name)
+        if (!dir.isDirectory) {
+            val started = android.os.SystemClock.elapsedRealtime()
+            val staging = File(root, ".$name.staging")
+            staging.deleteRecursively()
+            val engine = app.assets.list("$ASSET_ROOT/engine").orEmpty().filter { it in ObadhModel.FILES }
+            check(ObadhModel.BN_FST in engine) { "The APK carries no ${ObadhModel.BN_FST}" }
+            engine.forEach { copy(app, "engine/$it", File(staging, it)) }
+            PANEL_FILES.forEach { copy(app, it, File(staging, it)) }
+            check(staging.renameTo(dir)) { "Could not install the models" }
+            lastInstallMillis = android.os.SystemClock.elapsedRealtime() - started
+            android.util.Log.i("ObadhModels", "installed ${engine.size} model files in $lastInstallMillis ms")
         }
-        FILES.forEach(::install)
-        var installed = FILES.size
-        OPTIONAL_FILES.forEach { rel ->
-            if (assetExists(app, rel)) { install(rel); installed++ }
-            else File(dir, rel).delete()
-        }
-        stamp.writeText(version)
-        lastInstallMillis = android.os.SystemClock.elapsedRealtime() - started
-        android.util.Log.i("ObadhModels", "installed $installed artifacts in ${lastInstallMillis} ms")
+        root.listFiles()?.filter { it.name != name }?.forEach { it.deleteRecursively() }
         return dir
     }
 
-    private fun assetExists(context: Context, rel: String): Boolean {
-        val parent = rel.substringBeforeLast('/', "")
-        val name = rel.substringAfterLast('/')
-        val path = if (parent.isEmpty()) ASSET_ROOT else "$ASSET_ROOT/$parent"
-        return context.assets.list(path)?.contains(name) == true
+    private fun copy(context: Context, asset: String, target: File) {
+        target.parentFile?.mkdirs()
+        context.assets.open("$ASSET_ROOT/$asset").use { input -> target.outputStream().use { input.copyTo(it, 1 shl 16) } }
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import helium314.keyboard.latin.NgramContext
 import helium314.keyboard.latin.SuggestedWords
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo as Info
@@ -16,31 +17,58 @@ import org.json.JSONArray
 import org.unmukto.obadh.emoji.*
 import org.unmukto.obadh.engine.*
 import org.unmukto.obadh.settings.*
+import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
 
-/** Model work and personal writes never run on the input thread. One runtime per IME process. */
+/**
+ * The engine in the keyboard process. Typing-path queries (rank, next words, word emoji) run on
+ * the host's suggestion thread; opening the model, learning and every disk write run on one
+ * worker. Each feature waits only for what it reads: the model, the emoji catalog, or the
+ * personal store. This process is the personal store's one writer.
+ */
 object NativeObadhFeatures : ObadhExtension {
     private val worker = Executors.newSingleThreadScheduledExecutor { task ->
         Thread(task, "Obadh models and learning").apply { priority = Thread.NORM_PRIORITY - 1 }
     }
-    private val engine = ObadhBridgeClient()
     private var initialized = false
-    @Volatile var modelsReady = false
+    @Volatile var model: ObadhModel? = null
         private set
-    @Volatile private var options = Options()
-    @Volatile private var emoji = BanglaEmojiSuggestionStore.EMPTY
-    @Volatile private var search = BanglaEmojiSearchStore.EMPTY
+    private val personal by lazy { ObadhPersonal() }
+    /** Reads personal evidence; rank and learning share its lock. */
+    @Volatile private var session: ObadhSession? = null
+    /** No personal evidence: next words while learning is off. Created on first use. */
+    @Volatile private var plainSession: ObadhSession? = null
+    @Volatile private var personalLoaded = false
+    private lateinit var files: PersonalFiles
+    private var canSave = true
     @Volatile private var catalog = EmojiDataStore.EMPTY
-    private lateinit var learned: LearnedWordStore
+    @Volatile private var search = BanglaEmojiSearchStore.EMPTY
+    @Volatile private var options = Options()
     private lateinit var variants: EmojiVariantPreferenceStore
     @Volatile private var variantPreferences: Map<String, String> = emptyMap()
-    private lateinit var personal: PersonalAutosuggestStore
-    private val corrections = object : LinkedHashMap<String, List<DetailedCorrection>>(64, .75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<DetailedCorrection>>?) = size > 128
+    private val rankings = object : LinkedHashMap<String, Ranking>(32, .75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Ranking>?) = size > 32
     }
-    private var savePending = false
-    private var pendingSave: java.util.concurrent.ScheduledFuture<*>? = null
+    private var pendingSave: ScheduledFuture<*>? = null
+    private val pendingSync = AtomicReference<String?>(null)
+
+    /** The last learned commit, for undoing it once if backspace restores the literal. Worker only. */
+    private data class Commit(val before: String, val typed: String, val chosen: String, val receipt: Long)
+    private var lastCommit: Commit? = null
+
+    /** What the debug tooling reads: open timing and the last typing-path timings. */
+    object Timings {
+        @Volatile var openMillis = -1L
+        @Volatile var parts = ModelParts(0)
+        @Volatile var openStatus = -1
+        @Volatile var lastSuggestMicros = -1L
+        @Volatile var lastCommitMicros = -1L
+        @Volatile var lastSyncMicros = -1L
+    }
+
     private var imeReference = java.lang.ref.WeakReference<ObadhInputMethodService>(null)
     val activeIme get() = imeReference.get()
     fun attach(ime: ObadhInputMethodService) { imeReference = java.lang.ref.WeakReference(ime) }
@@ -71,28 +99,99 @@ object NativeObadhFeatures : ObadhExtension {
             values.getBoolean("obadh.space_cursor", true))
     }
 
+    private fun now() = System.currentTimeMillis() / 1000
+
     @Synchronized fun initialize(context: Context) {
         ObadhExtensions.current = this
         if (initialized) return
         initialized = true
         val app = context.applicationContext
-        learned = LearnedWordStore(app)
-        personal = PersonalAutosuggestStore(app)
-        engine.initializeTransliteration()
+        files = PersonalFiles(app.filesDir)
         worker.execute {
+            val directory = runCatching { ModelInstaller.ensureInstalled(app) }
+                .onFailure { android.util.Log.e("ObadhModels", "Models not installed; deterministic typing remains", it) }
+                .getOrNull() ?: return@execute
+            // Each part on its own: the emoji panel never waits for, or depends on, the model.
             runCatching {
-                val directory = ModelInstaller.ensureInstalled(app)
-                val config = engine.configureModels(directory)
-                emoji = EmojiModels.suggestionStore(directory)
-                search = EmojiModels.banglaSearchStore(directory)
                 catalog = EmojiModels.dataStore(directory)
+                search = EmojiModels.banglaSearchStore(directory)
                 variants = EmojiVariantPreferenceStore(PrefsEmojiKeyValueStore(app))
                 variantPreferences = variants.load()
-                personal.restore(engine)
-                modelsReady = config.autocorrectAvailable && config.autosuggestAvailable
-                Handler(Looper.getMainLooper()).post { activeIme?.requestObadhSuggestions() }
-            }.onFailure { android.util.Log.e("ObadhModels", "Models unavailable; deterministic typing remains available", it) }
+            }.onFailure { android.util.Log.e("ObadhModels", "Emoji catalog unavailable", it) }
+            openModel(directory)
+            runCatching { loadPersonal(app) }.onFailure { android.util.Log.e("ObadhLearning", "Personal store unavailable", it) }
+            Handler(Looper.getMainLooper()).post { activeIme?.requestObadhSuggestions() }
         }
+    }
+
+    private fun openModel(directory: File) {
+        val started = SystemClock.elapsedRealtime()
+        when (val opened = ObadhModel.open(directory)) {
+            is ObadhModel.Opened.Ready -> {
+                session = ObadhSession(opened.model, personal)
+                model = opened.model
+                Timings.parts = opened.model.parts
+                Timings.openStatus = ObadhStatus.OK
+                if (!opened.model.parts.complete) android.util.Log.w("ObadhModels", "Model opened without every part: ${opened.model.parts}")
+            }
+            is ObadhModel.Opened.Failed -> {
+                Timings.openStatus = opened.status
+                android.util.Log.e("ObadhModels", "Model unavailable (status ${opened.status}); deterministic typing remains")
+            }
+        }
+        Timings.openMillis = SystemClock.elapsedRealtime() - started
+    }
+
+    /** Read the stored snapshot against the clear marker. Data from before 1.0 is dropped once. */
+    private fun loadPersonal(context: Context) {
+        dropPreviousFormats(context)
+        val marker = files.readMarker()
+        val bytes = files.read()
+        when {
+            bytes == null -> Unit
+            !files.isPersonalStore(bytes) -> files.store.delete()
+            else -> {
+                val status = personal.import(bytes, marker, now())
+                if (status != ObadhStatus.OK) {
+                    android.util.Log.w("ObadhLearning", "Stored learning did not import (status $status); kept apart")
+                    if (!files.keepAside(System.currentTimeMillis())) canSave = false
+                }
+            }
+        }
+        if (marker > personal.generation) personal.clear(marker)
+        personalLoaded = true
+    }
+
+    /** The earlier learning formats do not import into the engine's store: deleted, once. */
+    private fun dropPreviousFormats(context: Context) {
+        File(context.filesDir, "personal-autosuggest.bin").delete()
+        context.deleteSharedPreferences("obadh_learned")
+    }
+
+    private fun scheduleSave() {
+        if (pendingSave?.isDone == false) return
+        pendingSave = worker.schedule(::save, 1, TimeUnit.SECONDS)
+    }
+
+    /** Worker only. A clear asked for since the last save wins over the save. */
+    private fun save() {
+        if (!canSave || !personalLoaded) return
+        val marker = files.readMarker()
+        if (marker > personal.generation) {
+            applyClear(marker)
+            return
+        }
+        runCatching { files.write(personal.export()) }
+            .onFailure { android.util.Log.e("ObadhLearning", "Could not save learning", it) }
+    }
+
+    /** Worker only: forget everything up to [marker] and delete what is stored. */
+    private fun applyClear(marker: Long): Boolean {
+        pendingSave?.cancel(false)
+        lastCommit = null
+        synchronized(rankings) { rankings.clear() }
+        personal.clear(maxOf(marker, personal.generation + 1))
+        return files.deleteAll()
     }
 
     private fun literal(settings: SettingsValues): Boolean {
@@ -101,7 +200,7 @@ object NativeObadhFeatures : ObadhExtension {
             (options.smartFields && field.forcesEnglish)
     }
 
-    fun isBanglaLexiconWord(word: String) = modelsReady && engine.isLexiconWord(word)
+    fun isBanglaLexiconWord(word: String) = (model?.frequency(word) ?: 0L) > 0L
     fun banglaGestureAllowed(settings: SettingsValues) = settings.mGestureInputEnabled &&
         settings.mLocale.language == "bn" && !literal(settings)
     override fun mainDictionary(context: Context, locale: java.util.Locale) =
@@ -145,110 +244,155 @@ object NativeObadhFeatures : ObadhExtension {
     override fun voiceCursorMoved() = org.unmukto.obadh.voice.VoiceTyping.editorTouched()
 
     override fun inputViewStarted() { activeIme?.let(org.unmukto.obadh.media.MediaController::returned) }
-    override fun startInput() { worker.execute { engine.clearAutosuggestSession() } }
+    override fun startInput() { worker.execute { lastCommit = null } }
+
+    /** Bring the session's context to the text before the cursor; a burst of moves syncs once. */
+    override fun textBeforeCursorChanged(before: String) {
+        if (pendingSync.getAndSet(before) != null) return
+        worker.execute {
+            val text = pendingSync.getAndSet(null) ?: return@execute
+            val started = SystemClock.elapsedRealtimeNanos()
+            session?.sync(text)
+            Timings.lastSyncMicros = (SystemClock.elapsedRealtimeNanos() - started) / 1000
+        }
+    }
+
+    /** Learning is on: not incognito, personalized suggestions on, and an ordinary Bangla field. */
+    private fun learns(settings: SettingsValues) = settings.mLocale.language == "bn" && !literal(settings) &&
+        !settings.mIncognitoModeEnabled && settings.mUsePersonalizedDicts
+
+    private fun isProtected(word: String) = personalLoaded && personal.isProtected(word, now())
+
+    private fun nextWordSession(settings: SettingsValues): ObadhSession? {
+        if (learns(settings)) return session
+        plainSession?.let { return it }
+        val model = model ?: return null
+        return synchronized(this) { plainSession ?: ObadhSession(model, null).also { plainSession = it } }
+    }
+
+    private fun rank(session: ObadhSession, before: String, keys: String): Ranking {
+        val key = before + '\u0000' + keys
+        synchronized(rankings) { rankings[key] }?.let { return it }
+        return session.rank(before, keys, now(), ObadhSession.MAX_LIST).also { synchronized(rankings) { rankings[key] = it } }
+    }
 
     override fun suggestions(composer: WordComposer, context: NgramContext, settings: SettingsValues,
                              inputStyle: Int, sequence: Int): SuggestedWords? {
         if (settings.mLocale.language != "bn" || literal(settings) || composer.isBatchMode) return null
+        val started = SystemClock.elapsedRealtimeNanos()
         val typed = composer.typedWord
-        val roman = composer.obadhRoman
+        val keys = composer.obadhRoman
+        val before = composer.obadhCommitted
+        val model = model
+        val session = session
         val typedInfo = typed.takeIf { it.isNotEmpty() }?.let { info(it, Info.KIND_TYPED) }
         val entries = ArrayList<Info>()
         var target: String? = null
         if (typedInfo != null) {
             entries += typedInfo
-            if (modelsReady) {
+            val composing = keys.isNotEmpty() && !composer.isResumed && !composer.isObadhEditingFragment
+            if (model != null && session != null) {
                 if (composer.isObadhEditingFragment) {
                     // Mid-word phonetic edits own only their inserted fragment; never replace the surrounding word.
-                } else if (roman.isNotEmpty() && !composer.isResumed) {
-                    val input = RomanInputRules.engineInput(roman)
-                    val detailed = synchronized(corrections) { corrections[input] } ?: engine.detailedCorrections(input, 8).also {
-                        synchronized(corrections) { corrections[input] = it }
+                } else if (composing) {
+                    val ranking = rank(session, before, keys)
+                    val shown = ObadhBar.shown(typed, ranking.items.map { it.text })
+                    val literalFrequency = model.frequency(typed)
+                    if (!composer.isCursorFrontOrMiddleOfComposingWord) {
+                        target = AutoInsertGate.resolve(keys, typed, ranking.gate.orEmpty(), shown,
+                            options.autoInsert, literalFrequency, ::isProtected)
                     }
-                    val composition = KeyboardComposer(engine, compositionSuggestionLimit = 6)
-                    composition.append(roman)
-                    composition.mergeAutocorrectCandidates(detailed.map { it.text }, composition.generation)
-                    composition.resolveAutocorrectTarget(options.autoInsert, engine.wordFrequency(typed), detailed, learned::isProtected)
-                    target = composition.commitText.takeIf { it != typed && !composer.isResumed && !composer.isCursorFrontOrMiddleOfComposingWord }
-                    typedInfo.mObadhLiteral = target != null || composition.exactLoanwordTarget != null || !engine.isLexiconWord(typed)
-                    target?.let { entries += info(it, Info.KIND_CORRECTION) }
-                    composition.activeSuggestions.forEach { suggestion ->
-                        if (entries.none { it.mWord == suggestion.text }) entries += info(suggestion.text, Info.KIND_CORRECTION)
-                    }
+                    typedInfo.mObadhLiteral = target != null || literalFrequency == 0L
+                    ObadhBar.typing(shown, target).drop(1).forEach { entries += info(it, Info.KIND_CORRECTION) }
                 } else {
-                    // Touched committed Bangla uses the engine's word-side re-correction API.
-                    engine.wordAlternatives(typed, 6).filter { it != typed }.forEach { entries += info(it, Info.KIND_CORRECTION) }
+                    // A committed word reopened by the cursor: other spellings of that word.
+                    model.alternatives(typed, ObadhBar.TYPING_SLOTS).filter { it != typed }.forEach { entries += info(it, Info.KIND_CORRECTION) }
                 }
-                val emojis = emoji.emojis(typed).map { info(it, Info.KIND_PREDICTION) }
-                entries.addAll(minOf(2, entries.size), emojis)
             }
-        } else if (modelsReady) {
-            val previous = (context.prevWordCount downTo 1).mapNotNull { context.getNthPrevWord(it)?.toString()?.takeIf(String::isNotBlank) }
-            if (previous.isNotEmpty()) engine.autosuggestSuggestions(previous.joinToString(" ") + " ", 6, settings.mUsePersonalizedDicts && !settings.mIncognitoModeEnabled)
-                .forEach { entries += info(it, Info.KIND_PREDICTION) }
-            previous.lastOrNull()?.let { word -> emoji.emojis(word).forEach { entries += info(it, Info.KIND_PREDICTION) } }
+            if (composing && !composer.isCursorFrontOrMiddleOfComposingWord) {
+                val emoji = wordEmoji(before + typed, wordOpen = true)
+                entries.addAll(minOf(2, entries.size), emoji)
+            }
+        } else if (before.isNotBlank()) {
+            nextWordSession(settings)?.nextWords(before, ObadhBar.NEXT_WORDS, now())
+                ?.forEach { entries += info(it.text, Info.KIND_PREDICTION) }
+            entries += wordEmoji(before, wordOpen = false)
         }
+        Timings.lastSuggestMicros = (SystemClock.elapsedRealtimeNanos() - started) / 1000
         return SuggestedWords(entries, null, typedInfo, target == null, target != null, false,
             if (typed.isEmpty()) SuggestedWords.INPUT_STYLE_PREDICTION else inputStyle, sequence).apply {
                 mObadhGeneration = composer.obadhGeneration
             }
     }
 
-    override fun committed(typed: String, chosen: String, manual: Boolean, settings: SettingsValues, context: NgramContext) {
+    /** The word emoji for the words that end [text], marked with what a tap does ([WordEmojiPolicy]). */
+    private fun wordEmoji(text: String, wordOpen: Boolean): List<Info> {
+        val match = model?.wordEmoji(text) ?: return emptyList()
+        val follows = WordEmojiPolicy.pick(match.words, wordOpen) == WordEmojiPolicy.Pick.FOLLOW_PHRASE
+        return match.emoji.map { info(it, Info.KIND_PREDICTION).apply { mObadhFollowsPhrase = follows } }
+    }
+
+    override fun committed(composer: WordComposer, chosen: String, commitType: Int, settings: SettingsValues, before: String) {
         recordEmoji(chosen)
-        if (settings.mLocale.language != "bn" || literal(settings) || settings.mIncognitoModeEnabled || !settings.mUsePersonalizedDicts) return
-        if (chosen.isEmpty() || chosen.none { it in '\u0980'..'\u09ff' }) return // emoji queries never enter learning
-        val previous = (context.prevWordCount downTo 1).mapNotNull { context.getNthPrevWord(it)?.toString()?.takeIf(String::isNotBlank) }.joinToString(" ")
+        if (!learns(settings)) return
+        val typed = composer.typedWord
+        val event = LearningPolicy.event(typed, composer.obadhRoman, chosen, commitType,
+            gesture = composer.isBatchMode, resumed = composer.isResumed, fragment = composer.isObadhEditingFragment) ?: return
         worker.execute {
-            if (!modelsReady) return@execute
-            if (manual && typed == chosen) learned.protect(chosen)
-            engine.commitAutosuggestToken(chosen, previous)
-            Handler(Looper.getMainLooper()).post { activeIme?.takeIf { it.isInputViewShown }?.requestObadhSuggestions() }
-            if (!savePending) {
-                savePending = true
-                pendingSave = worker.schedule({ savePending = false; personal.save(engine) }, 1, TimeUnit.SECONDS)
-            }
+            if (!personalLoaded) return@execute
+            val started = SystemClock.elapsedRealtimeNanos()
+            val learned = personal.learn(model, before, chosen, event, now())
+            lastCommit = Commit(before, typed, chosen, learned.receipt)
+            if (learned.receipt != 0L) scheduleSave()
+            Timings.lastCommitMicros = (SystemClock.elapsedRealtimeNanos() - started) / 1000
         }
     }
 
+    /** Backspace undid an automatic substitution: unlearn it once and learn the restored literal. */
     override fun reverted(typed: String, committed: String, settings: SettingsValues) {
-        if (settings.mLocale.language != "bn" || literal(settings) || settings.mIncognitoModeEnabled || !settings.mUsePersonalizedDicts) return
-        // Emoticons and English are not Bangla spellings to keep.
-        if (typed.none { it in '\u0980'..'\u09ff' }) return
-        worker.execute { if (modelsReady) learned.protect(typed) }
-    }
-
-    /** Debug fixtures only: drop one kept spelling so a rerun starts clean. */
-    fun forgetProtectedForTests(word: String) {
-        worker.execute { if (::learned.isInitialized) learned.forget(word) }
+        if (!learns(settings) || !LearningPolicy.isBangla(typed)) return
+        worker.execute {
+            val last = lastCommit?.takeIf { it.chosen == committed && it.typed == typed } ?: return@execute
+            lastCommit = null
+            personal.unlearn(last.receipt)
+            personal.learn(model, last.before, typed, ObadhPersonal.Event.UNDO, now())
+            scheduleSave()
+        }
     }
 
     override fun emojiSearch(query: String): List<String> {
-        if (!modelsReady || query.isBlank()) return emptyList()
+        if (query.isBlank()) return emptyList()
         if (query.any { it in '\u0980'..'\u09ff' }) return search.search(query, 32)
         val english = catalog.search(query, 32).map { it.emoji }
         if (english.isNotEmpty()) return english
         // Roman Bangla also works without forcing a search-language setting.
-        val romanBangla = query.split(' ').joinToString(" ") { engine.transliterate(RomanInputRules.engineInput(it)) }
+        val romanBangla = query.split(' ').joinToString(" ") { ObadhKeys.literal(it) }
         return search.search(romanBangla, 32)
     }
 
+    /**
+     * Forget all learning, from a request the settings app made through [KeyboardDataReceiver]:
+     * the marker it raised (or one raised here) is applied before anything else is learned or saved.
+     */
     fun clearLearned(onComplete: (Boolean) -> Unit) {
         worker.execute {
             val success = runCatching {
-                pendingSave?.cancel(false)
-                savePending = false
-                engine.clearAutosuggestSession()
-                engine.clearPersonalAutosuggest()
-                if (::learned.isInitialized) learned.clear()
-                if (::personal.isInitialized) personal.clear()
-            }.isSuccess
+                if (!personalLoaded) error("Personal store not loaded")
+                val marker = files.readMarker().takeIf { it > personal.generation } ?: files.raiseMarker(personal.generation)
+                applyClear(marker)
+            }.getOrDefault(false)
             Handler(Looper.getMainLooper()).post { onComplete(success) }
         }
     }
 
+    /** Debug tooling: run [body] on the worker, after everything queued before it. */
+    fun onWorker(body: () -> Unit) = worker.execute(body)
+
+    /** Debug tooling: the store's state, read on the worker. */
+    internal fun personalForTests(): ObadhPersonal? = personal.takeIf { personalLoaded }
+
     override fun decorate(composer: WordComposer, words: SuggestedWords, settings: SettingsValues): SuggestedWords {
-        if (!modelsReady || settings.mLocale.language != "en" || literal(settings) || composer.isBatchMode || !settings.mSuggestEmojis) return words
+        if (catalog === EmojiDataStore.EMPTY || settings.mLocale.language != "en" || literal(settings) || composer.isBatchMode || !settings.mSuggestEmojis) return words
         val query = composer.typedWord.lowercase(java.util.Locale.ROOT)
         if (query.length < 3) return words
         val emojis = catalog.search(query, 12).filter { it.normalizedName == query || query in it.normalizedKeywords }
@@ -264,7 +408,7 @@ object NativeObadhFeatures : ObadhExtension {
     override fun emojiVariants(emoji: String): List<String> = catalog.item(emoji)?.let { catalog.variantOptions(it).map { it.emoji } }.orEmpty()
 
     fun recordEmoji(emoji: String) {
-        if (!modelsReady) return
+        if (catalog === EmojiDataStore.EMPTY) return
         val item = catalog.item(emoji) ?: return
         val choices = catalog.variantOptions(item)
         val base = choices.firstOrNull()?.emoji ?: return

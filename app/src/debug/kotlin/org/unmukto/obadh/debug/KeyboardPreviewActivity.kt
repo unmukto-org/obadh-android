@@ -24,8 +24,7 @@ class KeyboardPreviewActivity : Activity() {
         // models, copies them again, and logs the time (tag ObadhModels).
         if (intent.getBooleanExtra("reinstall", false)) {
             Thread {
-                val dir = org.unmukto.obadh.settings.ModelInstaller.modelsDir(this)
-                java.io.File(dir, ".installed").delete()
+                org.unmukto.obadh.settings.ModelInstaller.modelsRoot(this).deleteRecursively()
                 org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(this)
             }.start()
         }

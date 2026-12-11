@@ -86,18 +86,15 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     val result = runCatching {
                         val version = org.unmukto.obadh.engine.EngineInfo.version()
                         check(version == expectedVersion) { "Expected $expectedVersion, installed $version" }
-                        check(org.unmukto.obadh.engine.EngineInfo.abiVersion() == 3) { "Unexpected C ABI" }
-                        org.unmukto.obadh.engine.ObadhBridgeClient().use { client ->
-                            val models = client.configureModels(org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(context))
-                            check(models.autocorrectAvailable && models.autosuggestAvailable) { "Models unavailable" }
-                            for ((literal, emoji) in listOf(":)" to "😃", ":-)" to "😃", ":D" to "😄", ":-D" to "😄")) {
-                                check(client.compositionSuggestions(literal, 2) == listOf(literal, emoji)) { "Composition alternatives for $literal" }
-                                val candidate = client.detailedCorrections(literal, 2).single()
-                                check(candidate.text == emoji && candidate.source == org.unmukto.obadh.engine.DetailedCorrection.Source.EMOTICON_EXACT) { "Detailed candidate for $literal" }
-                                check(!org.unmukto.obadh.engine.AutoInsertGate.shouldAutoInsert(0, candidate, false)) { "Emoji auto-insert for $literal" }
-                            }
-                            learnedChannelReport(client)
-                        }.put("version", version).put("abi", org.unmukto.obadh.engine.EngineInfo.abiVersion()).put("emoticon_literals_preserved", true)
+                        check(org.unmukto.obadh.engine.EngineInfo.abiVersion() == org.unmukto.obadh.engine.EngineInfo.ABI_VERSION) { "Unexpected C ABI" }
+                        val opened = org.unmukto.obadh.engine.ObadhModel.open(org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(context))
+                        check(opened is org.unmukto.obadh.engine.ObadhModel.Opened.Ready) { "Model unavailable: $opened" }
+                        opened.model.use { model ->
+                            check(model.parts.complete) { "Model parts missing: ${model.parts}" }
+                            learnedChannelReport(model)
+                                .put("model_fingerprint", model.fingerprint.toULong().toString())
+                                .put("parts", model.parts.mask)
+                        }.put("version", version).put("abi", org.unmukto.obadh.engine.EngineInfo.abiVersion())
                     }.getOrElse { org.json.JSONObject().put("error", it.toString()) }
                     android.util.Log.i("ObadhEngineReleaseProbe", result.toString())
                 }, "Obadh engine release check").start()
@@ -134,70 +131,39 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     .put("origin", org.json.JSONArray(origin.toList())).toString())
             }
             "personalization_probe" -> {
+                // A store of its own on the keyboard's model: the user's learning is never touched.
                 Thread({
                     val result = runCatching {
-                        org.unmukto.obadh.engine.ObadhBridgeClient().use { client ->
-                            client.configureModels(org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(context))
-                            val query = "আমার "
-                            val name = "ওবাধনামপরীক্ষা"
-                            val public = client.autosuggestSuggestions(query, 6, false)
-                            repeat(8) {
-                                client.clearAutosuggestSession()
-                                check(client.commitAutosuggestToken("আমার"))
-                                check(client.commitAutosuggestToken(name))
-                            }
-                            client.clearAutosuggestSession()
-                            check(client.commitAutosuggestToken("আমার"))
-                            val snapshot = client.exportPersonalAutosuggestSnapshot()!!
-                            val personalized = client.autosuggestSuggestions(query, 6, true)
-                            check(name in personalized && name !in public)
-                            check(public == client.autosuggestSuggestions(query, 6, false))
-                            check(snapshot.contentEquals(client.exportPersonalAutosuggestSnapshot()!!))
-                            check(personalized == client.autosuggestSuggestions(query, 6, true))
-                            val other = client.autosuggestSuggestions("তুমি ", 6, false)
-                            check(other == client.autosuggestSuggestions("তুমি ", 6, true))
-                            check(client.commitAutosuggestToken("তুমি"))
-                            check(client.commitAutosuggestToken("আমার", "অন্য"))
-                            check(name in client.autosuggestSuggestions(query, 6, true))
-                            client.clearPersonalAutosuggest()
-                            check(name !in client.autosuggestSuggestions(query, 6, true))
-                            org.json.JSONObject().put("public_model_preserved", true).put("personal_predictions_work", true)
-                                .put("editor_context_guard", true).put("learning_context_guard", true)
-                                .put("incognito_excludes_personal", true).put("clear_works", true)
+                        val model = checkNotNull(NativeObadhFeatures.model) { "Model not open" }
+                        val personal = org.unmukto.obadh.engine.ObadhPersonal()
+                        val session = org.unmukto.obadh.engine.ObadhSession(model, personal)
+                        val plain = org.unmukto.obadh.engine.ObadhSession(model, null)
+                        try {
+                            val now = System.currentTimeMillis() / 1000
+                            val context = "আমার "
+                            val name = "অবাধনামোপরীক্ষা"
+                            fun offered(s: org.unmukto.obadh.engine.ObadhSession) = s.nextWords(context, 6, now).map { it.text }
+                            check(name !in offered(session)) { "Offered before learning" }
+                            val receipts = (1..8).map { personal.learn(model, context, name, org.unmukto.obadh.engine.ObadhPersonal.Event.TYPED, now).receipt }
+                            check(receipts.all { it != 0L }) { "Nothing learned" }
+                            check(name in offered(session)) { "Learned word not offered" }
+                            check(name !in offered(plain)) { "Learning reached a session without the store" }
+                            val bytes = personal.export()
+                            val generation = personal.generation
+                            personal.clear(generation + 1)
+                            check(name !in offered(session)) { "Clear kept the word" }
+                            check(personal.import(bytes, generation + 1, now) == org.unmukto.obadh.engine.ObadhStatus.OK)
+                            check(name !in offered(session)) { "A snapshot from before the clear came back" }
+                            check(personal.import(bytes, generation, now) == org.unmukto.obadh.engine.ObadhStatus.OK)
+                            check(name in offered(session)) { "Export and import lost the word" }
+                            org.json.JSONObject().put("personal_predictions_work", true).put("plain_session_excludes_personal", true)
+                                .put("clear_works", true).put("clear_marker_holds", true).put("export_import_works", true)
+                        } finally {
+                            plain.close(); session.close(); personal.close()
                         }
                     }.getOrElse { org.json.JSONObject().put("error", it.toString()) }
                     android.util.Log.i("ObadhPersonalizationProbe", result.toString())
-                }, "Obadh isolated ABI test").start()
-            }
-            "legacy_snapshot_probe" -> {
-                // A personal snapshot exported through the C ABI on the pre-0.10 c64 n-gram
-                // (fingerprint 12903309268127864731): আমি গেলাম followed by সমুদ্রে (in the
-                // old vocab), আছো (added by the V4 vocab) and ঝুমঝুমি (in neither), three times each.
-                Thread({
-                    val result = runCatching {
-                        val legacy = context.assets.open("personal-autosuggest-pre-0.10.bin").use { it.readBytes() }
-                        org.unmukto.obadh.engine.ObadhBridgeClient().use { client ->
-                            client.configureModels(org.unmukto.obadh.settings.ModelInstaller.ensureInstalled(context))
-                            check(client.importPersonalAutosuggestSnapshot(legacy)) { "Legacy snapshot rejected" }
-                            client.clearAutosuggestSession()
-                            check(client.commitAutosuggestToken("আমি") && client.commitAutosuggestToken("গেলাম"))
-                            val learned = listOf("সমুদ্রে", "আছো", "ঝুমঝুমি")
-                            val suggestions = client.autosuggestSessionSuggestions(8)
-                            check(suggestions.containsAll(learned)) { "Learned words missing: $suggestions" }
-                            val exported = client.exportPersonalAutosuggestSnapshot()!!
-                            // The vocab fingerprint (bytes 28..32) is re-stamped with the current model's.
-                            check(!exported.copyOfRange(28, 32).contentEquals(legacy.copyOfRange(28, 32))) { "Not re-stamped" }
-                            client.clearPersonalAutosuggest()
-                            check(client.importPersonalAutosuggestSnapshot(exported)) { "Re-exported snapshot rejected" }
-                            val foreign = legacy.copyOf().also { byteArrayOf(0x78, 0x56, 0x34, 0x12).copyInto(it, 28) }
-                            client.clearPersonalAutosuggest()
-                            check(!client.importPersonalAutosuggestSnapshot(foreign)) { "Foreign snapshot accepted" }
-                            org.json.JSONObject().put("legacy_imported", true).put("learned", org.json.JSONArray(learned))
-                                .put("restamped", true).put("foreign_rejected", true)
-                        }
-                    }.getOrElse { org.json.JSONObject().put("error", it.toString()) }
-                    android.util.Log.i("ObadhLegacySnapshotProbe", result.toString())
-                }, "Obadh legacy snapshot check").start()
+                }, "Obadh personal store check").start()
             }
             "language" -> {
                 val locale = intent.getStringExtra("language") ?: "bn"
@@ -251,7 +217,14 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     .put("space_vertical", settings.mSpaceSwipeVertical.name)
                     .put("clipboard", settings.mClipboardHistoryEnabled)
                 val json = org.json.JSONObject().put("auto", words.mWillAutoCorrect)
-                    .put("models", NativeObadhFeatures.modelsReady)
+                    .put("models", NativeObadhFeatures.model != null)
+                    .put("timings", org.json.JSONObject()
+                        .put("open_ms", NativeObadhFeatures.Timings.openMillis)
+                        .put("install_ms", org.unmukto.obadh.settings.ModelInstaller.lastInstallMillis ?: -1)
+                        .put("parts", NativeObadhFeatures.Timings.parts.mask)
+                        .put("suggest_us", NativeObadhFeatures.Timings.lastSuggestMicros)
+                        .put("learn_us", NativeObadhFeatures.Timings.lastCommitMicros)
+                        .put("sync_us", NativeObadhFeatures.Timings.lastSyncMicros))
                     .put("editor", ime.currentInputConnection?.getExtractedText(android.view.inputmethod.ExtractedTextRequest(), 0)?.text?.toString().orEmpty())
                     .put("controls", controls)
                     .put("labels", org.json.JSONArray((0 until words.size()).map { words.getLabel(it) }))
@@ -287,7 +260,11 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     .put("rtf", voice.lastMetrics.realTimeFactor)
                     .put("pss_kb", memory.totalPss).put("native_heap_kb", android.os.Debug.getNativeHeapAllocatedSize() / 1024).toString())
             }
-            "forget_spelling" -> intent.getStringExtra("word")?.let(NativeObadhFeatures::forgetProtectedForTests)
+            // Test isolation: forget everything learned, as the settings app's clear does.
+            "reset_learning" -> {
+                org.unmukto.obadh.settings.PersonalFiles(context.filesDir).raiseMarker()
+                NativeObadhFeatures.clearLearned { android.util.Log.i("ObadhProbe", "reset_learning $it") }
+            }
             "pick" -> {
                 val words = ime.obadhSuggestionsForTests
                 val index = intent.getIntExtra("index", 0)
@@ -361,7 +338,7 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                 fun type(index: Int) {
                     if (index == text.length) {
                         durations.sort()
-                        if (durations.isNotEmpty()) android.util.Log.i("ObadhProbe", "${durations.size} editor events p50=${durations[durations.size/2]}us p95=${durations[(durations.size*95/100).coerceAtMost(durations.lastIndex)]}us max=${durations.last()}us models=${NativeObadhFeatures.modelsReady}")
+                        if (durations.isNotEmpty()) android.util.Log.i("ObadhProbe", "${durations.size} editor events p50=${durations[durations.size/2]}us p95=${durations[(durations.size*95/100).coerceAtMost(durations.lastIndex)]}us max=${durations.last()}us models=${NativeObadhFeatures.model != null}")
                         pending.finish()
                         return
                     }
@@ -377,42 +354,37 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
 }
 
 /**
- * The real-engine checks iOS runs in ObadhEngineIntegrationTests, against the
- * installed models: casual spellings the learned channel (source 12) fixes, common
- * words it must never override, and deliberate spellings it must never reach.
+ * Real-engine checks against the installed models: casual spellings the learned channel
+ * (source 12) fixes, common words it must never override, and deliberate spellings it must
+ * never reach. The gate reads the generator's own order, as the keyboard does.
  */
-private fun learnedChannelReport(client: org.unmukto.obadh.engine.ObadhBridgeClient): org.json.JSONObject {
+private fun learnedChannelReport(model: org.unmukto.obadh.engine.ObadhModel): org.json.JSONObject {
     val source = org.unmukto.obadh.engine.DetailedCorrection.Source.TRANSLITERATION
     fun describe(list: List<org.unmukto.obadh.engine.DetailedCorrection>) =
         org.json.JSONArray(list.map { "${it.text}/${it.source}/${it.confidence ?: "-"}" })
     val corrected = org.json.JSONObject()
     for (roman in listOf("valo", "plz", "jonno", "bondu", "banhla", "manus")) {
-        val input = org.unmukto.obadh.engine.RomanInputRules.engineInput(roman)
-        val baseline = client.transliterate(input)
-        val detailed = client.detailedCorrections(input, 8)
+        val baseline = org.unmukto.obadh.engine.ObadhKeys.literal(roman)
+        val detailed = model.detailed(roman, 8)
         val top = detailed.firstOrNull { it.text != baseline }
         corrected.put(roman, org.json.JSONObject()
             .put("top", top?.text.orEmpty())
             .put("source", top?.source ?: -1)
-            .put("fires", top != null && org.unmukto.obadh.engine.AutoInsertGate.shouldAutoInsert(client.wordFrequency(baseline), top, false))
+            .put("fires", top != null && org.unmukto.obadh.engine.AutoInsertGate.shouldAutoInsert(model.frequency(baseline), top, false))
             .put("candidates", describe(detailed)))
     }
     val common = org.json.JSONObject()
     for (roman in listOf("amar", "tumi", "kemon", "bangla", "korchi", "ami")) {
-        val baseline = client.transliterate(roman)
-        val frequency = client.wordFrequency(baseline)
-        val overriding = client.detailedCorrections(roman, 5).filter {
+        val baseline = org.unmukto.obadh.engine.ObadhKeys.literal(roman)
+        val frequency = model.frequency(baseline)
+        val overriding = model.detailed(roman, 5).filter {
             it.text != baseline && org.unmukto.obadh.engine.AutoInsertGate.shouldAutoInsert(frequency, it, false)
         }
         common.put(roman, org.json.JSONObject().put("baseline_frequency", frequency).put("overriding", describe(overriding)))
     }
     val deliberate = org.json.JSONObject()
     for (roman in listOf("TrYak", "kSh", "praNer", "12", ",")) {
-        deliberate.put(roman, describe(client.detailedCorrections(roman, 8).filter { it.source == source }))
+        deliberate.put(roman, describe(model.detailed(roman, 8).filter { it.source == source }))
     }
-    return org.json.JSONObject()
-        .put("translit_fingerprint", client.transliterationFingerprint().toULong().toString())
-        .put("autocorrect_fingerprint", client.autocorrectFingerprint().toULong().toString())
-        .put("autosuggest_fingerprint", client.autosuggestFingerprint().toULong().toString())
-        .put("corrected", corrected).put("common", common).put("deliberate", deliberate)
+    return org.json.JSONObject().put("corrected", corrected).put("common", common).put("deliberate", deliberate)
 }
