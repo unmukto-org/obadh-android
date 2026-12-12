@@ -39,6 +39,8 @@ interface ObadhExtension {
     fun readsContext(settings: SettingsValues): Boolean = false
     /** The text before the cursor changed other than by typing: a new field, or a cursor move. */
     fun textBeforeCursorChanged(before: String, settings: SettingsValues) {}
+    /** Text shortcuts can expand in this field: only then is the word before a space read for one. */
+    fun shortcutsApply(settings: SettingsValues): Boolean = false
     fun shortcut(trigger: String, settings: SettingsValues): String?
     fun emojiSearch(query: String): List<String>
     fun combiningSpec(spec: String?, settings: SettingsValues): String

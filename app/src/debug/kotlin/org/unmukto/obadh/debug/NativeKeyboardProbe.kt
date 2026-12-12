@@ -223,6 +223,8 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     .put("models", NativeObadhFeatures.model != null)
                     .put("synced", NativeObadhFeatures.lastSynced ?: org.json.JSONObject.NULL)
                     .put("ranked", NativeObadhFeatures.lastRanked ?: org.json.JSONObject.NULL)
+                    .put("commit_context", NativeObadhFeatures.lastCommitContext ?: org.json.JSONObject.NULL)
+                    .put("context_reads", helium314.keyboard.latin.obadh.ObadhContext.reads)
                     .put("timings", org.json.JSONObject()
                         .put("open_ms", NativeObadhFeatures.Timings.openMillis)
                         .put("install_ms", org.unmukto.obadh.settings.ModelInstaller.lastInstallMillis ?: -1)

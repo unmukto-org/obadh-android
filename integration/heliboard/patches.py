@@ -151,8 +151,7 @@ def apply(main, replace):
     replace(logic, '        // Add the word to the user history dictionary\n        performAdditionToUserHistoryDictionary',
         '        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();\n'
         '        if (obadh != null) obadh.committed(mWordComposer, chosenWord, commitType, settingsValues,\n'
-        '            helium314.keyboard.latin.obadh.ObadhContext.before(mConnection.getTextBeforeCursor(\n'
-        '                helium314.keyboard.latin.obadh.ObadhContext.request(chosenWord.length()), 0), chosenWord));\n'
+        '            obadhTextBefore(chosenWord, settingsValues));\n'
         '        // Add the word to the user history dictionary\n        performAdditionToUserHistoryDictionary')
     # Backspace right after a commit that changed the typed word reuses the native revert;
     # Obadh only learns from it, keeping that spelling from future auto-insert.
@@ -309,7 +308,7 @@ def apply(main, replace):
         '        if (handler.hasPendingUpdateSuggestions() || mWordComposer.isObadh()) {')
     replace(logic, '            performUpdateSuggestionStripSync(settingsValues, SuggestedWords.INPUT_STYLE_TYPING);',
         '            mObadhCommitQuery = true;\n'
-        '            mWordComposer.setObadhCommitted(obadhCommittedBefore());\n'
+        '            mWordComposer.setObadhCommitted(obadhCommittedBefore(settingsValues));\n'
         '            // Has the bar shown the engine\'s answer for this open word? If not, the commit comes before it.\n'
         '            mWordComposer.setObadhBeforeAnswer(mSuggestedWords.mObadhGeneration != mWordComposer.getObadhGeneration());\n'
         '            mObadhSuggestionRequest.incrementAndGet();\n'

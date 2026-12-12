@@ -8,9 +8,10 @@
         String trigger = mWordComposer.getObadhRoman();
         if (trigger.isEmpty()) trigger = mWordComposer.getTypedWord();
         int delete = 0;
-        if (cp == Constants.CODE_SPACE || cp == Constants.CODE_ENTER) {
+        // A field with no shortcuts (a password, another literal field) is not read here.
+        if ((cp == Constants.CODE_SPACE || cp == Constants.CODE_ENTER) && obadh.shortcutsApply(settings)) {
             if (trigger.isEmpty()) {
-                final var before = mConnection.getTextBeforeCursor(32, 0);
+                final var before = obadhReadBefore(32);
                 trigger = before == null ? "" : before.toString();
                 int lastSpace = trigger.length() - 1;
                 while (lastSpace >= 0 && !Character.isWhitespace(trigger.charAt(lastSpace))) lastSpace--;
@@ -80,7 +81,7 @@
         if (keyboard == null) return;
         mWordComposer.adviseCapitalizedModeBeforeFetchingSuggestions(
                 getActualCapsMode(settings, KeyboardSwitcher.getInstance().getKeyboardCapsMode()));
-        mWordComposer.setObadhCommitted(obadhCommittedBefore());
+        mWordComposer.setObadhCommitted(obadhCommittedBefore(settings));
         final WordComposer snapshot = mWordComposer.copy();
         final NgramContext context = getNgramContextFromNthPreviousWordForSuggestion(
                 settings.mSpacingAndPunctuations, snapshot.isComposingWord() ? 2 : 1);
@@ -104,10 +105,26 @@
     }
 
     /** The committed text before the cursor, without the open word: the context the engine reads. */
-    private String obadhCommittedBefore() {
-        final String open = mWordComposer.isComposingWord() ? mWordComposer.getTypedWord() : "";
-        return helium314.keyboard.latin.obadh.ObadhContext.before(mConnection.getTextBeforeCursor(
-                helium314.keyboard.latin.obadh.ObadhContext.request(open.length()), 0), open);
+    private String obadhCommittedBefore(final SettingsValues settings) {
+        return obadhTextBefore(mWordComposer.isComposingWord() ? mWordComposer.getTypedWord() : "", settings);
+    }
+
+    /**
+     * The text before the cursor without [suffix] ({@link helium314.keyboard.latin.obadh.ObadhContext}),
+     * or nothing in a field Obadh does not read (a password, another literal field, another
+     * language): such a field is never read for context, so its text never reaches the engine.
+     */
+    private String obadhTextBefore(final String suffix, final SettingsValues settings) {
+        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();
+        if (obadh == null || !obadh.readsContext(settings)) return "";
+        return helium314.keyboard.latin.obadh.ObadhContext.before(
+                obadhReadBefore(helium314.keyboard.latin.obadh.ObadhContext.request(suffix.length())), suffix);
+    }
+
+    /** Every read Obadh makes for context or a shortcut goes through here; debug builds count them. */
+    private CharSequence obadhReadBefore(final int length) {
+        if (helium314.keyboard.latin.BuildConfig.DEBUG) helium314.keyboard.latin.obadh.ObadhContext.countRead();
+        return mConnection.getTextBeforeCursor(length, 0);
     }
 
     /**
@@ -119,5 +136,5 @@
         final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();
         final SettingsValues settings = Settings.getValues();
         if (obadh == null || mWordComposer.isComposingWord() || !obadh.readsContext(settings)) return;
-        obadh.textBeforeCursorChanged(obadhCommittedBefore(), settings);
+        obadh.textBeforeCursorChanged(obadhCommittedBefore(settings), settings);
     }

@@ -55,10 +55,15 @@ object NativeObadhFeatures : ObadhExtension {
     private var pendingSave: ScheduledFuture<*>? = null
     /** The text a burst of cursor moves left before the cursor, and whether the field learns. */
     private val pendingSync = AtomicReference<Pair<String, Boolean>?>(null)
-    /** Debug builds: the text the last sync read and the context and keys last ranked, for the probe. */
+    /**
+     * Debug builds, for the probe: the text the last sync read, the context and keys last ranked,
+     * and the text before the word last committed, as learning would read it.
+     */
     @Volatile var lastSynced: String? = null
         private set
     @Volatile var lastRanked: String? = null
+        private set
+    @Volatile var lastCommitContext: String? = null
         private set
 
     /** The last learned commit, for undoing it once if backspace restores the literal. Worker only. */
@@ -275,8 +280,9 @@ object NativeObadhFeatures : ObadhExtension {
         }
     }
 
+    override fun shortcutsApply(settings: SettingsValues) = options.shortcutsEnabled && options.shortcuts.isNotEmpty() && !literal(settings)
     override fun shortcut(trigger: String, settings: SettingsValues): String? =
-        if (options.shortcutsEnabled && !literal(settings)) options.shortcuts[trigger] else null
+        if (shortcutsApply(settings)) options.shortcuts[trigger] else null
 
     override val onlineMediaAvailable get() = org.unmukto.obadh.media.KlipyClient.configured
     override val onlineMediaAllowed get() = org.unmukto.obadh.media.MediaController.allowed()
@@ -402,6 +408,7 @@ object NativeObadhFeatures : ObadhExtension {
     }
 
     override fun committed(composer: WordComposer, chosen: String, commitType: Int, settings: SettingsValues, before: String) {
+        if (org.unmukto.obadh.BuildConfig.DEBUG) lastCommitContext = before
         recordEmoji(chosen)
         if (!learns(settings)) return
         val typed = composer.typedWord
