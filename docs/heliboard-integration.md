@@ -24,9 +24,7 @@ Obadh Engine retains its MIT license. Source notices remain intact.
 `ObadhExtension` is the narrow interface between the native host and the root
 runtime. Checked patches call it at the combiner, suggestion, commit, emoji and
 editor boundaries. The root service subclasses the native service and adds only
-configuration, migration and optional volume-key cursor handling. The canvas
-views of an earlier keyboard remain as unregistered references, removed by
-release R8.
+configuration, migration and optional volume-key cursor handling.
 
 Both languages use the same editor transactions for shortcuts and paired symbols.
 Email/URL fields use literal English when smart fields are enabled; passwords and

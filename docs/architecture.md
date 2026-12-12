@@ -38,5 +38,5 @@ DownloadManager plus verification WorkManager; no typing data is uploaded.
 See [the integration guide](heliboard-integration.md) for the seam map, settings
 ownership, field behavior, performance constraints, source preparation and update
 workflow. [Autocorrect](autocorrect.md) documents the policy reused by the adapter.
-Older layout/composition documents retain legacy implementation details as marked
-reference; the generated native host and owned extension are the current runtime.
+[Text composition](text-composition.md) keeps the reasoning of a removed direct-text
+controller as marked reference; the generated native host and owned extension are the runtime.

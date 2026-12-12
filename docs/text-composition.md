@@ -88,9 +88,9 @@ repeats.
 ## Backspace
 
 Holding backspace follows a native-like curve: immediate delete, fast character
-repeat, then word chunks on a sustained hold (`BackspaceRepeatPolicy`). While a
-word is being composed, a character-unit backspace edits the Roman buffer and
-re-renders; a word-unit backspace drops the word being typed.
+repeat, then word chunks on a sustained hold. While a word is being composed, a
+character-unit backspace edits the Roman buffer and re-renders; a word-unit
+backspace drops the word being typed.
 
 ## Language
 

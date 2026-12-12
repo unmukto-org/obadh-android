@@ -96,7 +96,6 @@ the shared bridge. The small checked adapter is described in the integration gui
 | [emoji.md](docs/emoji.md) | Data, inline suggestions, the panel, search, recents, skin tones |
 | [voice-typing.md](docs/voice-typing.md) | On-device Bangla dictation: recording in the keyboard, the model download, the listening bar, measurements |
 | [gboard-parity.md](docs/gboard-parity.md) | Native geometry, colors, feature scope and measured Gboard comparisons |
-| [layouts.md](docs/layouts.md) | Legacy canvas layout reference |
 | [testing.md](docs/testing.md) | Unit tests, what is and is not verified, manual checks |
 | [build-and-release.md](docs/build-and-release.md) | Setup, the Rust bridge, device install, engine bumps |
 | [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | Open issues, evidence, and what remains unverified |
