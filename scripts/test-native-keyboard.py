@@ -219,6 +219,14 @@ def run():
         start()
         type_text(roman + ' ')
         expect(bangla + ' ', 'exact loanword ' + roman)
+    # Once the bar shows the answer, space commits the loanword the bar shows beside the literal.
+    start()
+    type_text('bus')
+    screen()
+    state = inspect()
+    assert state['words'][:2] == ['বুস', 'বাস'] and state['auto'], state
+    type_text(' ')
+    expect('বাস ', 'exact loanword the bar shows')
     start()
     type_text('manus ')
     expect('মানুস ', 'Bangla correction stays off when turned off')
@@ -493,22 +501,25 @@ def run():
     print('PASS clipboard excludes sensitive and password fields', flush=True)
 
     # The engine reads a field's text once the connection holds it, and never a password's.
-    start(initial='আমি ভাত খাই ')
-    start(initial='তুমি কেমন আছ ')
-    assert inspect()['synced'] == 'তুমি কেমন আছ ', inspect()['synced']
+    # The second field is short, so the tap that focuses it leaves the cursor at its end and
+    # only the field's opening reads it.
+    start(initial='ভাত খাই ')
+    start(initial='আমি ')
+    assert inspect()['synced'] == 'আমি ', inspect()['synced']
     for field, initial, typed in (('password', 'hunter2 ', 'abc '), ('number', '12345', '678')):
         start(field=field, initial=initial)
         command('selection', position=0)
         command('selection', position=len(initial))
         type_text(typed)
         screen()
-        assert inspect()['synced'] == 'তুমি কেমন আছ ', (field, inspect()['synced'])
+        assert inspect()['synced'] == 'আমি ', (field, inspect()['synced'])
     start('en')
+    synced = inspect()['synced']
     start('en', initial='hello there ')
     command('selection', position=0)
     command('selection', position=12)
     screen()
-    assert inspect()['synced'] == 'তুমি কেমন আছ ', ('en', inspect()['synced'])
+    assert inspect()['synced'] == synced, ('en', synced, inspect()['synced'])
     print('PASS context is read after the field opens, never in password, number or English fields', flush=True)
 
     start('bn')
