@@ -101,6 +101,9 @@ download/restart. A corrupt derived cache was repaired on cold startup with a
 matching SHA-256; the fixture reselects Obadh because Android chooses a fallback
 IME when its selected service is deliberately force-stopped.
 
+2026-12-12, obadh_engine 1.0.1 (C ABI 4): `bn.fst` is unchanged and the
+regenerated dictionary is identical byte for byte; the metadata records the engine.
+
 2026-12-11, obadh_engine 1.0.0 (C ABI 4): `bn.fst` is unchanged and the
 regenerated dictionary is identical byte for byte; the metadata records the engine
 and ABI.

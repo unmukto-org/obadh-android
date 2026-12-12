@@ -9,7 +9,7 @@ import org.unmukto.obadh.engine.*
 import java.io.File
 
 /**
- * The engine's shared typing cases (src/test/resources/typing-cases, from obadh_engine v1.0.0)
+ * The engine's shared typing cases (src/test/resources/typing-cases, from obadh_engine v1.0.1)
  * run through Android's own policies: the auto-insert gate ([AutoInsertGate.resolve]), the
  * learning events ([LearningPolicy]) and undo, with the stub engine each case carries. Android's
  * composer is HeliBoard's, so this runner models only what the policies decide: the open word's

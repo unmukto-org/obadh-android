@@ -18,7 +18,7 @@ class EngineIntegrationTest {
         assertEquals(ObadhStatus.OK, model.parts.rankerOutcome)
         for (part in 0..4) assertEquals(ObadhStatus.OK, model.partStatus(part))
         assertNotEquals(0L, model.fingerprint)
-        assertEquals("1.0.0", EngineInfo.version())
+        assertEquals("1.0.1", EngineInfo.version())
     }
 
     /** The iOS real-data cases at space, on exactly the files models.lock pins. */

@@ -6,7 +6,7 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 
 ## v0.3.0 (unreleased)
 
-- Engine 1.0.0 through C ABI 4 (2026-12-11). obadh-lm, the engine's 31 MB word
+- Engine 1.0.1 through C ABI 4 (2026-12-12). obadh-lm, the engine's 31 MB word
   model, reads the text before the cursor (up to 512 characters) and ranks the
   Bangla candidates; the bar shows that order after what you typed. Space still
   applies a correction only through the calibrated gate, which reads the
