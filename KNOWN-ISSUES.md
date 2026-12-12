@@ -1,24 +1,22 @@
 # Known issues
 
-The entries below describe the legacy 0.1.0 canvas host. The current Android native
-host uses different layout and composition machinery; see
+The entries below are open issues of the native keyboard host; see
 [the integration guide](docs/heliboard-integration.md) and
-[actual editor tests](docs/testing.md). Real-model correction and JNI have
-emulator coverage, and the JVM tests run the real engine; physical-host/device
-diversity remains additional validation work.
+[the editor tests](docs/testing.md). The JVM tests run the real engine, and the
+emulator suites drive the installed APK with real-model correction and the JNI
+bridge; what physical phones and tablets still need to confirm is listed per entry.
 
-Updated: **2026-10-09**. Only open issues and what remains unverified belong here.
+Updated: **2026-12-11**. Only open issues and what remains unverified belong here.
 Resolved work belongs in [CHANGELOG.md](CHANGELOG.md). Add dated evidence to the
 relevant issue, and remove an entry when its acceptance checks pass.
 
-**Scope:** `0.1.0`. Device evidence comes from one phone: a Xiaomi
-M2003J15SC on Android 12 (MIUI), 1080×2340, 440 dpi, used over wireless debugging.
-There is no tablet and no other phone. Everything labelled *built, not verified*
-was reviewed as a rendering or a unit test, not driven on a device.
+**Scope:** the native host built from this repository. Automated evidence comes
+from the Android 15 ARM64 emulator and the JVM tests; anything an entry calls
+unverified has not been driven on a physical device.
 
 | ID | Open issue | Status |
 |---|---|---|
-| [KI-003](#ki-003) | Merged words after a space (`jukto borrno`) | Fix shipped, not confirmed |
+| [KI-003](#ki-003) | Merged words after a space (`jukto borrno`) | Emulator keeps the space; reporting phone not confirmed |
 | [KI-004](#ki-004) | Physical tablet/vendor-inset validation | Emulator Gboard parity measured |
 | [KI-005](#ki-005) | Engine fingerprint pin and real-data calibration in CI | Fix landed, CI run not yet seen |
 | [KI-006](#ki-006) | Voice typing has never run on a phone | Emulator only |
@@ -27,16 +25,19 @@ was reviewed as a rendering or a unit test, not driven on a device.
 
 ## KI-003: Merged words after a space (`jukto borrno`)
 
-**Known:** the user reported the space before a word disappearing so two words
-became one. **Suspected cause:** rewrites used `KEYCODE_DEL` events and re-read the
-text until its length matched a target; a host that applies key events late would
-make that loop over-delete. **Fix:** rewrites now delete exactly the known suffix
-with one `deleteSurroundingText`. A unit test with a late-applying host covers it.
+**Known:** a user reported the space before a word disappearing so two words
+became one, on a Xiaomi M2003J15SC running Android 12 (MIUI). The keyboard commits
+each word through the foundation's composing region, and the emulator suite types
+words across a space at one key per millisecond and keeps the space (the phrase
+emoji check types `shuvo jonmodin` and expects শুভ জন্মদিন).
 
-**Not confirmed:** the cause was never reproduced (the phone could not be driven),
-and the user has not reported back that the problem is gone.
+**Not confirmed:** the cause was never reproduced, and the keyboard has not been
+driven on that phone: Xiaomi blocks injected `adb` input unless "USB debugging
+(Security settings)" is on ([device notes](docs/testing.md#device-notes)), so it is
+a manual check ([manual checklist](docs/testing.md#manual-checklist-for-a-device), step 3).
 
-**Acceptance:** typing `jukto borrno` on the affected host keeps the space.
+**Acceptance:** typing `jukto borrno` on a MIUI phone keeps the space; then remove
+this entry.
 
 <a id="ki-004"></a>
 
