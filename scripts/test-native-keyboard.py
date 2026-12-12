@@ -492,6 +492,25 @@ def run():
     assert hashlib.sha256(b'Password integration fixture').hexdigest() not in inspect()['clip_hashes'], inspect()
     print('PASS clipboard excludes sensitive and password fields', flush=True)
 
+    # The engine reads a field's text once the connection holds it, and never a password's.
+    start(initial='আমি ভাত খাই ')
+    start(initial='তুমি কেমন আছ ')
+    assert inspect()['synced'] == 'তুমি কেমন আছ ', inspect()['synced']
+    for field, initial, typed in (('password', 'hunter2 ', 'abc '), ('number', '12345', '678')):
+        start(field=field, initial=initial)
+        command('selection', position=0)
+        command('selection', position=len(initial))
+        type_text(typed)
+        screen()
+        assert inspect()['synced'] == 'তুমি কেমন আছ ', (field, inspect()['synced'])
+    start('en')
+    start('en', initial='hello there ')
+    command('selection', position=0)
+    command('selection', position=12)
+    screen()
+    assert inspect()['synced'] == 'তুমি কেমন আছ ', ('en', inspect()['synced'])
+    print('PASS context is read after the field opens, never in password, number or English fields', flush=True)
+
     start('bn')
     type_text('ami ')
     command('language', language='en')

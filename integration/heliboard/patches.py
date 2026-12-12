@@ -98,6 +98,10 @@ def apply(main, replace):
     replace(suggest, '    // Retrieves suggestions for non-batch input',
         '    } // Obadh extension seam\n\n    // Retrieves suggestions for non-batch input')
     logic = base / 'latin/inputlogic/InputLogic.java'
+    # A commit waits for its suggestions as long in debug as in release: the debug build behaves the same.
+    replace(base / 'latin/common/Constants.java',
+        '    public static final int GET_SUGGESTED_WORDS_TIMEOUT = BuildConfig.DEBUG ? 500 : 200; // debug build is slow, and timeout is annoying for testing',
+        '    public static final int GET_SUGGESTED_WORDS_TIMEOUT = 200;')
     # Bangla personalization belongs to the engine; never maintain a second native history.
     ime = base / 'latin/LatinIME.java'
     replace(ime, '                mSettings.getCurrent().mUsePersonalizedDicts\n',
@@ -114,10 +118,16 @@ def apply(main, replace):
         '        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();\n'
         '        if (obadh != null) obadh.startInput();\n'
         '        mWordComposer.restartCombining(obadh == null ? combiningSpec : obadh.combiningSpec(combiningSpec, settingsValues));')
-    replace(logic, '        mConnection.tryFixIncorrectCursorPosition();\n        cancelDoubleSpacePeriodCountdown();',
+    # A new field: the engine reads its text once the connection's caches hold it, not before.
+    replace(ime, '                mInputLogic.mConnection.tryFixIncorrectCursorPosition();\n'
+        '                if (mInputLogic.mConnection.isCursorTouchingWord(',
+        '                mInputLogic.mConnection.tryFixIncorrectCursorPosition();\n'
+        '                mInputLogic.obadhTextBeforeCursorChanged();\n'
+        '                if (mInputLogic.mConnection.isCursorTouchingWord(')
+    replace(logic, '        mConnection.tryFixIncorrectCursorPosition();\n        if (tryResumeSuggestions) {',
         '        mConnection.tryFixIncorrectCursorPosition();\n'
         '        obadhTextBeforeCursorChanged();\n'
-        '        cancelDoubleSpacePeriodCountdown();')
+        '        if (tryResumeSuggestions) {')
     # A cursor move the keyboard did not make: the engine resynchronizes its context.
     replace(logic, '        // The cursor has been moved : we now accept to perform recapitalization\n',
         '        obadhTextBeforeCursorChanged();\n'

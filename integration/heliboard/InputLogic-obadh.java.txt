@@ -110,8 +110,14 @@
                 helium314.keyboard.latin.obadh.ObadhContext.request(open.length()), 0), open);
     }
 
-    /** A new field or a cursor move the keyboard did not make; an open word keeps its own context. */
-    private void obadhTextBeforeCursorChanged() {
+    /**
+     * A new field or a cursor move the keyboard did not make; an open word keeps its own context.
+     * A field Obadh does not read (a password, another literal field, another language) is not
+     * even read here, so its text never reaches the engine.
+     */
+    public void obadhTextBeforeCursorChanged() {
         final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();
-        if (obadh != null && !mWordComposer.isComposingWord()) obadh.textBeforeCursorChanged(obadhCommittedBefore());
+        final SettingsValues settings = Settings.getValues();
+        if (obadh == null || mWordComposer.isComposingWord() || !obadh.readsContext(settings)) return;
+        obadh.textBeforeCursorChanged(obadhCommittedBefore(), settings);
     }

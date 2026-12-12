@@ -39,7 +39,7 @@ object NativeObadhFeatures : ObadhExtension {
     private val personal by lazy { ObadhPersonal() }
     /** Reads personal evidence; rank and learning share its lock. */
     @Volatile private var session: ObadhSession? = null
-    /** No personal evidence: next words while learning is off. Created on first use. */
+    /** No personal evidence: rank, sync and next words where nothing is learned. Created on first use. */
     @Volatile private var plainSession: ObadhSession? = null
     @Volatile private var personalLoaded = false
     private lateinit var files: PersonalFiles
@@ -53,7 +53,11 @@ object NativeObadhFeatures : ObadhExtension {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Ranking>?) = size > 32
     }
     private var pendingSave: ScheduledFuture<*>? = null
-    private val pendingSync = AtomicReference<String?>(null)
+    /** The text a burst of cursor moves left before the cursor, and whether the field learns. */
+    private val pendingSync = AtomicReference<Pair<String, Boolean>?>(null)
+    /** Debug builds: the text the last sync read, for the probe. */
+    @Volatile var lastSynced: String? = null
+        private set
 
     /** The last learned commit, for undoing it once if backspace restores the literal. Worker only. */
     private data class Commit(val before: String, val typed: String, val chosen: String, val receipt: Long)
@@ -211,11 +215,7 @@ object NativeObadhFeatures : ObadhExtension {
         return files.deleteAll()
     }
 
-    private fun literal(settings: SettingsValues): Boolean {
-        val field = FieldKind.ofInputType(settings.mInputAttributes.mInputType)
-        return field == FieldKind.PASSWORD || field == FieldKind.NUMBER || field == FieldKind.PHONE ||
-            (options.smartFields && field.forcesEnglish)
-    }
+    private fun literal(settings: SettingsValues) = FieldKind.literal(settings.mInputAttributes.mInputType, options.smartFields)
 
     fun isBanglaLexiconWord(word: String) = (model?.frequency(word) ?: 0L) > 0L
     fun banglaGestureAllowed(settings: SettingsValues) = settings.mGestureInputEnabled &&
@@ -266,45 +266,56 @@ object NativeObadhFeatures : ObadhExtension {
         worker.execute { lastCommit = null }
     }
 
-    /** Bring the session's context to the text before the cursor; a burst of moves syncs once. */
-    override fun textBeforeCursorChanged(before: String) {
-        if (pendingSync.getAndSet(before) != null) return
+    /** Bangla in a field that is not literal: passwords, numbers and phones are never read. */
+    override fun readsContext(settings: SettingsValues) = FieldKind.readsContext(settings.mLocale.language,
+        settings.mInputAttributes.mInputType, options.smartFields)
+
+    /** Bring the field's session to the text before the cursor; a burst of moves syncs once. */
+    override fun textBeforeCursorChanged(before: String, settings: SettingsValues) {
+        if (!readsContext(settings)) return
+        if (pendingSync.getAndSet(before to learns(settings)) != null) return
         worker.execute {
-            val text = pendingSync.getAndSet(null) ?: return@execute
+            val (text, learning) = pendingSync.getAndSet(null) ?: return@execute
             val started = SystemClock.elapsedRealtimeNanos()
-            session?.sync(text)
+            sessionFor(learning)?.sync(text)
             Timings.record("sync", started)
+            if (org.unmukto.obadh.BuildConfig.DEBUG) lastSynced = text
         }
     }
 
     /** Learning is on: not incognito, personalized suggestions on, and an ordinary Bangla field. */
-    private fun learns(settings: SettingsValues) = settings.mLocale.language == "bn" && !literal(settings) &&
+    private fun learns(settings: SettingsValues) = readsContext(settings) &&
         !settings.mIncognitoModeEnabled && settings.mUsePersonalizedDicts
 
     private fun isProtected(word: String) = personalLoaded && personal.isProtected(word, now())
 
-    private fun nextWordSession(settings: SettingsValues): ObadhSession? {
-        if (learns(settings)) return session
+    /**
+     * The session for a field: the one that reads personal evidence where learning is on, else a
+     * plain one, so an incognito field or one with personalized suggestions off is ranked, synced
+     * and predicted without the personal store.
+     */
+    private fun sessionFor(learning: Boolean): ObadhSession? {
+        if (learning) return session
         plainSession?.let { return it }
         val model = model ?: return null
         return synchronized(this) { plainSession ?: ObadhSession(model, null).also { plainSession = it } }
     }
 
     private fun rank(session: ObadhSession, before: String, keys: String): Ranking {
-        val key = before + '\u0000' + keys
+        val key = (if (session === plainSession) "plain\u0000" else "") + before + '\u0000' + keys
         synchronized(rankings) { rankings[key] }?.let { return it }
         return session.rank(before, keys, now(), ObadhSession.MAX_LIST).also { synchronized(rankings) { rankings[key] = it } }
     }
 
     override fun suggestions(composer: WordComposer, context: NgramContext, settings: SettingsValues,
                              inputStyle: Int, sequence: Int): SuggestedWords? {
-        if (settings.mLocale.language != "bn" || literal(settings) || composer.isBatchMode) return null
+        if (!readsContext(settings) || composer.isBatchMode) return null
         val started = SystemClock.elapsedRealtimeNanos()
         val typed = composer.typedWord
         val keys = composer.obadhRoman
         val before = composer.obadhCommitted
         val model = model
-        val session = session
+        val session = sessionFor(learns(settings))
         val typedInfo = typed.takeIf { it.isNotEmpty() }?.let { info(it, Info.KIND_TYPED) }
         val entries = ArrayList<Info>()
         var target: String? = null
@@ -338,7 +349,7 @@ object NativeObadhFeatures : ObadhExtension {
                 entries.addAll(minOf(2, entries.size), emoji)
             }
         } else if (before.isNotBlank()) {
-            nextWordSession(settings)?.nextWords(before, ObadhBar.NEXT_WORDS, now())
+            sessionFor(learns(settings))?.nextWords(before, ObadhBar.NEXT_WORDS, now())
                 ?.forEach { entries += info(it.text, Info.KIND_PREDICTION) }
             entries += wordEmoji(before, wordOpen = false)
         }

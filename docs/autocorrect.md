@@ -116,7 +116,7 @@ After a word commits, or when the cursor moves clear of a word, the bar offers u
 to six next words from `obadh_session_suggest` for the committed text before the
 cursor: obadh-lm's predictions, with words the personal store has seen in that
 context first. With learning off or in incognito, a session without the store
-answers. A field that opens with the cursor clear of a word shows the foundation's
+answers, for the bar's corrections as for next words. A field that opens with the cursor clear of a word shows the foundation's
 neutral strip (toolbar or clipboard suggestion) until typing or a cursor move.
 
 Each Bangla commit teaches the store one event, with the text before the word:

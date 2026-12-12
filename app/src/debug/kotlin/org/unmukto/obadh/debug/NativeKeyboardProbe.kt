@@ -218,6 +218,7 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     .put("clipboard", settings.mClipboardHistoryEnabled)
                 val json = org.json.JSONObject().put("auto", words.mWillAutoCorrect)
                     .put("models", NativeObadhFeatures.model != null)
+                    .put("synced", NativeObadhFeatures.lastSynced ?: org.json.JSONObject.NULL)
                     .put("timings", org.json.JSONObject()
                         .put("open_ms", NativeObadhFeatures.Timings.openMillis)
                         .put("install_ms", org.unmukto.obadh.settings.ModelInstaller.lastInstallMillis ?: -1)
