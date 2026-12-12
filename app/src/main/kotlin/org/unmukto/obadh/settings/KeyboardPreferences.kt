@@ -92,11 +92,6 @@ class KeyboardPreferences(context: Context) {
         get() = prefs.getBoolean(KEY_SOUND, false)
         set(v) = prefs.edit().putBoolean(KEY_SOUND, v).apply()
 
-    /** Type plain English instead of transliterating to Bangla. Flipped from the ribbon's tools. */
-    var englishMode: Boolean
-        get() = prefs.getBoolean(KEY_ENGLISH, false)
-        set(v) = prefs.edit().putBoolean(KEY_ENGLISH, v).apply()
-
     /** Remember what is copied, for the clipboard panel. Local only; off stops collecting. */
     var clipboardHistoryEnabled: Boolean
         get() = prefs.getBoolean(KEY_CLIP, true)
@@ -124,7 +119,6 @@ class KeyboardPreferences(context: Context) {
         const val AUTO_INSERT_DEFAULT = true
         private const val KEY_SOUND = "key_sound"
         private const val KEY_CLIP = "clipboard_history"
-        private const val KEY_ENGLISH = "english_mode"
         private const val KEY_SETUP = "setup_completed"
         private const val KEY_STEP = "onboarding_step"
         private const val KEY_EMOJI_BN = "emoji_search_bangla"

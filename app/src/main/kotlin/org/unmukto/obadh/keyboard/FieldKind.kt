@@ -1,9 +1,8 @@
 package org.unmukto.obadh.keyboard
 
 import android.text.InputType
-import android.view.inputmethod.EditorInfo
 
-/** The kind of field being typed into, from its input type. Shapes the keys and the language. */
+/** The kind of field being typed into, from its input type. Decides which fields stay literal. */
 enum class FieldKind(val forcesEnglish: Boolean = false) {
     TEXT,
     EMAIL(true),
@@ -14,8 +13,6 @@ enum class FieldKind(val forcesEnglish: Boolean = false) {
     PHONE;
 
     companion object {
-        fun of(info: EditorInfo?): FieldKind = info?.let { ofInputType(it.inputType) } ?: TEXT
-
         fun ofInputType(type: Int): FieldKind {
             val variation = type and InputType.TYPE_MASK_VARIATION
             return when (type and InputType.TYPE_MASK_CLASS) {
