@@ -135,7 +135,9 @@ class EngineIntegrationTest {
                 fresh.clear(5)
                 assertEquals(ObadhStatus.PERSONAL_STORE_BEFORE_CLEAR, ObadhPersonal().use { it.import(fresh.export(), 1, now) })
             }
-            assertTrue(files.keepAside(now))
+            // An empty store still exports as a store, so a save never refuses it.
+            assertTrue(files.isPersonalStore(ObadhPersonal().use { it.export() }))
+            assertTrue(files.keepAside(files.readMarker(), now))
             assertNull(files.read())
             assertFalse(files.isPersonalStore("OBPERSONAL".toByteArray()))
             assertTrue(files.deleteAll())

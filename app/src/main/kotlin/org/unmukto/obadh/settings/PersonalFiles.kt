@@ -13,6 +13,7 @@ import java.io.FileOutputStream
 class PersonalFiles(private val dir: File) {
     val store = File(dir, "obadh-personal.bin")
     private val marker = File(dir, "obadh-personal.clear")
+    private val asidePrefix = "${store.name}.unreadable-"
 
     /** The clear marker, 0 before anything was ever cleared. */
     @Synchronized fun readMarker(): Long =
@@ -27,19 +28,43 @@ class PersonalFiles(private val dir: File) {
 
     fun read(): ByteArray? = runCatching { store.readBytes() }.getOrNull()
 
-    fun write(bytes: ByteArray) = replace(store, bytes)
+    /** Replace the store; bytes that are not a store (an empty export) never replace it. */
+    fun write(bytes: ByteArray) {
+        check(isPersonalStore(bytes)) { "Not a personal store (${bytes.size} bytes); the saved learning is kept" }
+        replace(store, bytes)
+    }
 
     /** Whether [bytes] are a personal store at all (any version); anything else is deleted, not kept. */
     fun isPersonalStore(bytes: ByteArray) = bytes.size >= MAGIC.size && MAGIC.indices.all { bytes[it] == MAGIC[it] }
 
-    /** Keep a store that does not import apart, never overwritten; false when it could not be moved. */
-    fun keepAside(now: Long): Boolean = store.renameTo(File(dir, "${store.name}.unreadable-$now"))
+    /**
+     * Keep a store that does not import apart, never overwritten, until a clear: its name carries
+     * the clear [marker] it was kept under. False when it could not be moved.
+     */
+    fun keepAside(marker: Long, now: Long): Boolean = store.renameTo(File(dir, "$asidePrefix$marker-$now"))
 
-    /** The store and every copy kept apart. */
+    /** Delete the copies kept apart before the clear [marker]: a clear removes them too. */
+    fun dropKeptAside(marker: Long) {
+        keptAside().filter { (it.name.removePrefix(asidePrefix).substringBefore('-', "").toLongOrNull() ?: 0L) < marker }
+            .forEach { it.delete() }
+    }
+
+    /**
+     * Delete the file an earlier learning format kept, which does not import into the engine's
+     * store, with the backup and unfinished write its AtomicFile may have left beside it.
+     */
+    fun dropPreviousFormat() {
+        for (suffix in listOf("", ".bak", ".new")) File(dir, "personal-autosuggest.bin$suffix").delete()
+    }
+
+    /** The store, every copy kept apart and a write a crash left behind. */
     fun deleteAll(): Boolean {
-        dir.listFiles { f -> f.name.startsWith("${store.name}.unreadable-") }?.forEach { it.delete() }
+        keptAside().forEach { it.delete() }
+        File(dir, ".${store.name}.tmp").delete()
         return !store.exists() || store.delete()
     }
+
+    private fun keptAside() = dir.listFiles { f -> f.name.startsWith(asidePrefix) }.orEmpty().toList()
 
     private fun replace(target: File, bytes: ByteArray) {
         dir.mkdirs()

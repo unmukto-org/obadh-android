@@ -162,6 +162,8 @@ object NativeObadhFeatures : ObadhExtension {
     private fun loadPersonal(context: Context) {
         dropPreviousFormats(context)
         val marker = files.readMarker()
+        // A clear raised while the keyboard was not running also removes what was kept apart before it.
+        files.dropKeptAside(marker)
         val bytes = files.read()
         when {
             bytes == null -> Unit
@@ -170,7 +172,7 @@ object NativeObadhFeatures : ObadhExtension {
                 val status = personal.import(bytes, marker, now())
                 if (status != ObadhStatus.OK) {
                     android.util.Log.w("ObadhLearning", "Stored learning did not import (status $status); kept apart")
-                    if (!files.keepAside(System.currentTimeMillis())) canSave = false
+                    if (!files.keepAside(marker, System.currentTimeMillis())) canSave = false
                 }
             }
         }
@@ -183,7 +185,7 @@ object NativeObadhFeatures : ObadhExtension {
 
     /** The earlier learning formats do not import into the engine's store: deleted, once. */
     private fun dropPreviousFormats(context: Context) {
-        File(context.filesDir, "personal-autosuggest.bin").delete()
+        files.dropPreviousFormat()
         context.deleteSharedPreferences("obadh_learned")
     }
 
@@ -201,6 +203,8 @@ object NativeObadhFeatures : ObadhExtension {
             applyClear(marker)
             return
         }
+        // An export the bridge could not make comes back empty: PersonalFiles refuses it, so the
+        // saved learning is kept rather than replaced by nothing.
         runCatching { files.write(personal.export()) }
             .onSuccess { Timings.record("save", started) }
             .onFailure { android.util.Log.e("ObadhLearning", "Could not save learning", it) }
