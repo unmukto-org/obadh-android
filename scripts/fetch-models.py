@@ -44,8 +44,10 @@ def sha256(path):
 
 def engine_lock():
     """models.lock of the obadh_engine package Cargo resolves for the JNI crate."""
+    # A Gradle build started from an IDE may not have ~/.cargo/bin on its PATH.
+    cargo = shutil.which("cargo") or str(pathlib.Path.home() / ".cargo/bin/cargo")
     metadata = json.loads(subprocess.check_output(
-        ["cargo", "metadata", "--format-version", "1", "--manifest-path", str(JNI), "--locked"],
+        [cargo, "metadata", "--format-version", "1", "--manifest-path", str(JNI), "--locked"],
         cwd=JNI.parent))
     engines = [p for p in metadata["packages"] if p["name"] == "obadh_engine"]
     if len(engines) != 1:

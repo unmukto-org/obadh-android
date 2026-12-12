@@ -96,7 +96,9 @@ downloaded from its Hugging Face repository at a fixed commit and checked agains
 its SHA-256. The two panel catalogs come from a fixed obadh-ios commit with their
 SHA-256 in the script. Nothing is committed to git. `--from DIR` copies matching files
 from a local directory instead of downloading (each is still checked), and `--check`
-verifies what is there without fetching.
+verifies what is there without fetching. Every APK and bundle build runs `--check` before it merges
+assets (`:app:checkModels`), so a build after an engine bump fails until the models
+match the new `models.lock`, rather than packaging stale ones.
 
 Every file ships in the APK, obadh-lm included. The engine opens files by path, and
 APK assets are not files, so the first start after an install or update copies them
