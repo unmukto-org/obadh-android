@@ -201,6 +201,21 @@ object NativeObadhFeatures : ObadhExtension {
     }
 
     /**
+     * Write learning whose save is still waiting, after everything already handed to the worker,
+     * then run [then] there. The next process loads only what is on disk, so this goes first
+     * wherever the process may end: the service going away, or a restart to load swipe typing.
+     */
+    fun saveNow(then: () -> Unit = {}) {
+        worker.execute {
+            if (pendingSave?.cancel(false) == true) save()
+            then()
+        }
+    }
+
+    /** Restart the keyboard process (Android binds it again), with nothing learned left unsaved. */
+    fun restartProcess() = saveNow { android.os.Process.killProcess(android.os.Process.myPid()) }
+
+    /**
      * Worker only. A clear asked for since the last save wins over the save; while the clear
      * marker does not read, nothing is written, since a clear may have been asked for.
      */

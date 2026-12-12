@@ -267,6 +267,8 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                 org.unmukto.obadh.settings.PersonalFiles(context.filesDir).raiseMarker()
                 NativeObadhFeatures.clearLearned { android.util.Log.i("ObadhProbe", "reset_learning $it") }
             }
+            // The restart that loads swipe typing (KeyboardReloadReceiver): learning waiting to be saved is kept.
+            "restart" -> NativeObadhFeatures.restartProcess()
             "pick" -> {
                 val words = ime.obadhSuggestionsForTests
                 val index = intent.getIntExtra("index", 0)

@@ -38,6 +38,8 @@ class ObadhInputMethodService : helium314.keyboard.latin.LatinIME() {
     }
     override fun onDestroy() {
         VoiceTyping.editorGone()
+        // Android may end the process once the service is gone: learning waiting to be saved goes now.
+        NativeObadhFeatures.saveNow()
         super.onDestroy()
     }
     /** Every on-screen key comes through here. While dictating, punctuation places a mark. */
