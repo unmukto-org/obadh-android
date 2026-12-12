@@ -1,6 +1,6 @@
 # Text composition and input behavior
 
-The active keyboard now uses Android composing regions through the shared native editor, rather than the legacy direct-text controller below. See [the native integration guide](heliboard-integration.md) for current ownership and validation.
+The keyboard uses Android composing regions through the shared native editor. The direct-text controller described below was removed; this document keeps its reasoning as reference. See [the native integration guide](heliboard-integration.md) for ownership and validation.
 
 The decisions here were mostly forced by how Android treats input methods, and
 several mirror [the iOS decisions](../../obadh-ios/docs/text-composition.md).
@@ -59,14 +59,13 @@ repeats.
 - The deterministic output renders first, then autocorrect candidates. When the
   typed literal is not a lexicon word it renders quoted (the "keep my spelling"
   affordance), and every shown slot is tappable.
-- Accepting a candidate commits it with a trailing space and advances the
-  autosuggest session, like the native keyboards.
-- After a word commits, the ribbon can show next-word suggestions from the
-  bundled n-gram model, merged with personally learned words.
-- Up to three emoji take over the third slot for the current word, and stay
-  there after the space that commits the word, until the next letter. Tapping one
-  **replaces** the word: the typed text was the emoji's query. See
-  [emoji.md](emoji.md).
+- Accepting a candidate commits it with a trailing space, like the native
+  keyboards.
+- After a word commits, the ribbon can show next words from obadh-lm, merged with
+  the personal store's ([autocorrect.md](autocorrect.md#next-word-suggestions-and-personal-learning)).
+- Up to three emoji take over the third slot for the current word or phrase, and
+  stay there after the space that commits the word, until the next letter. A word's
+  emoji **replaces** the word; a phrase's follows it. See [emoji.md](emoji.md).
 
 ## Space, dari, punctuation
 
@@ -81,11 +80,10 @@ repeats.
 - The engine interprets `qq` as চন্দ্রবিন্দু. The composer preserves the original
   Roman keys, but backspace removes a completed `qq` as one input unit: `baqq` →
   `ba`. An unpaired final `q` is removed separately (`qqq` → `qq`).
-- `tq` / `Tq` map to the engine's existing double-backtick খণ্ড ত signal: `sotq`
-  → সৎ. A following `qq` takes precedence: `tqq` → তঁ. Backspace removes the
-  whole modifier. The composer keeps raw keys separately from `engineInput`;
-  preview, suggestions and auto-insert queries all use the same canonical input.
-  The core engine is unchanged.
+- `tq` / `Tq` give খণ্ড ত: `sotq` → সৎ. A following `qq` takes precedence:
+  `tqq` → তঁ. The engine reads both from the keys as typed
+  (`obadh_transliterate_keys` and every model call), so preview, suggestions and
+  auto-insert queries all see the same keys.
 
 ## Backspace
 

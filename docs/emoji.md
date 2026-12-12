@@ -1,39 +1,47 @@
 # Emoji: suggestions, search, and the data pipeline
 
-The active native emoji panel and search use `NativeObadhFeatures` for bilingual results and remembered variants; legacy panel/view details below are retained as reference. See [the native integration guide](heliboard-integration.md) for current ownership and validation.
+The native emoji panel and search use `NativeObadhFeatures` for bilingual results and remembered variants; the panel/view details below (`EmojiPanelView`) are kept as reference. See [the native integration guide](heliboard-integration.md) for current ownership and validation.
 
-The emoji runtime is the most portable part of the iOS codebase: the build
-pipeline, the ranking, and the binary formats have no iOS dependency. Android
-reuses the **same artifacts byte for byte** (`scripts/sync-models.sh` copies them
-from obadh-ios) and ports only the readers. The generation pipeline and ranking
-rationale are documented in
+Bangla word emoji come from the engine's model set (`bn_emoji.bin`, a part of
+the obadh_engine 1.0.0 models). The panel's catalog and Bangla search index are the
+iOS artifacts **byte for byte**, pinned to an obadh-ios commit with their SHA-256
+in `scripts/fetch-models.py`, and Android ports only their readers. The generation
+pipeline and ranking rationale of those two are documented in
 [obadh-ios/docs/emoji.md](../../obadh-ios/docs/emoji.md).
 
 ## Artifacts
 
 | File | Format | Used for |
 |---|---|---|
-| `emoji-bn.bin` (~110 KB) | `OBEMOJIBN1`, sorted key → up to 3 emoji | Inline suggestions, exact binary search |
-| `emoji.bin` (~1 MB) | `OBEMOJI1`, items + token postings | The panel catalog and English search |
-| `emoji-bn-search.bin` (~130 KB) | `OBEMOJIBN1`, token → ≤16 ranked emoji | Bangla search |
+| `engine/bn_emoji.bin` (~100 KB) | The engine's word emoji index, words and phrases | Inline Bangla suggestions (`obadh_model_word_emoji`) |
+| `emoji/emoji.bin` (~1 MB) | `OBEMOJI1`, items + token postings | The panel catalog and English search |
+| `emoji/emoji-bn-search.bin` (~130 KB) | `OBEMOJIBN1`, token → ≤16 ranked emoji | Bangla search |
 
-All three are read in pure Kotlin (`emoji/`), memory-mapped from the models
-directory the installer populates.
+The engine reads its index through the model handle. The other two are read in
+pure Kotlin (`emoji/`), memory-mapped from the models directory the installer
+populates, and load on their own: the panel never waits for the engine.
 
 ## Inline suggestions
 
 When a Bangla word is being composed, up to three emoji appear in the ribbon's
-third slot (the top two text candidates always survive). The lookup is a binary
-search over the mapped bytes, a miss allocates nothing but the needle, and the
-key is normalized byte-for-byte like the generator (NFC, strip ZWNJ/ZWJ, trim,
-never strip matras), so it is safe on the per-keystroke path.
+third slot (the top two text candidates always survive). The engine looks them up
+for the words that end the committed text plus the open word, so a phrase can
+match as well as a word: শুভ জন্মদিন finds 🎂 as a phrase, জন্মদিন alone finds it
+as a word. A match never reaches across a line break or a sentence mark.
 
-Tapping one **replaces** the composed word, because the typed text was the
-emoji's query, and the discarded query is not committed to autosuggest learning.
-The emoji for a word that just committed stay on the ribbon after the space until
-the next letter, so the space does not snatch away the suggestion the user was
-reaching for. The remembered skin tone is applied from a key-value lookup; the
-catalog is not loaded for this.
+What a tap does depends on what matched (`WordEmojiPolicy`):
+
+- **A word's emoji replaces the open word**, because the typed word was the emoji's
+  query; nothing is learned.
+- **A phrase's emoji follows the phrase.** The open word commits as typed and is
+  learned once like any typed word, then a space and the emoji:
+  শুভ জন্মদিন + 🎂 gives "শুভ জন্মদিন 🎂".
+- **After a commit**, the emoji for the words before the caret stay on the ribbon
+  after the next words until the next letter, so the space does not snatch away
+  the suggestion the user was reaching for; a pick goes in at the caret.
+
+The remembered skin tone is applied from a key-value lookup; the catalog is not
+loaded for this.
 
 ## The panel
 
@@ -70,8 +78,12 @@ Language sets which one search opens in.
 
 ## Verification
 
-`EmojiStoresTest` runs against the real artifacts: curated words resolve to
-their emoji, misses and normalization behave exactly, no word returns more than
-three emoji or a skin-tone variant, the catalog loads and searches, skin tones
+`EngineIntegrationTest` checks the engine's word emoji on the real model: a word
+and a phrase resolve with their word counts, trailing space still matches, a
+sentence mark stops the match, and no answer has more than three emoji or a
+skin-tone variant. `CoreLogicTest` covers the tap rule. `EmojiStoresTest` runs
+against the real panel artifacts: the catalog loads and searches, skin tones
 group behind the base emoji, Bangla search covers exact, prefix, miss and fuzzy,
-and recents evict by decayed score. The panel, search mode and gestures are checked by hand on a device.
+and recents evict by decayed score. The emulator suite taps a word's emoji, a
+phrase's emoji and an emoji after a commit. The panel, search mode and gestures are
+checked by hand on a device.

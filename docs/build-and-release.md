@@ -36,12 +36,11 @@ You need:
 - **rustup.** The toolchain (Rust 1.89.0 with the three Android targets) is pinned
   in `rust/obadh-jni/rust-toolchain.toml` and installs itself on first use.
 - **cargo-ndk** (`cargo install cargo-ndk`).
-- **The obadh-ios repo checked out next to this one**, because the models are
-  synced from `../obadh-ios/Resources/ObadhModels` (override with
-  `OBADH_MODELS_SRC`).
+- **Python 3** and network access to Hugging Face and GitHub for the first model
+  fetch (or a local copy, see Models).
 
 ```bash
-./scripts/bootstrap.sh      # sync models, then build the native library
+./scripts/bootstrap.sh      # fetch the models, then build the native library
 ./gradlew :app:assembleDebug
 ```
 
@@ -61,8 +60,11 @@ library links the engine statically, so that copy is dead weight in every ABI.
 
 Adding an engine call means: add the function to `rust/obadh-jni/src/lib.rs`
 (one `Java_org_unmukto_obadh_engine_ObadhNative_*` function that marshals bytes
-into one `cabi` call), declare it `external` in `ObadhNative.kt`, wrap it in
-`ObadhBridgeClient`, and rebuild the library.
+into one `cabi` call), declare it `external` in `ObadhNative.kt`, wrap it in the
+handle it belongs to (`ObadhModel`, `ObadhPersonal` or `ObadhSession`), decode its
+packed record in `PackedRecords.kt`, and rebuild the library. `cargo build --release`
+in `rust/obadh-jni` builds the same bridge for the host, which the real-engine unit
+tests load.
 
 ## The speech runtime
 
@@ -81,25 +83,40 @@ is not part of any build: the app downloads it on request. See
 ## Models
 
 ```bash
-./scripts/sync-models.sh
+python3 scripts/fetch-models.py
 ```
 
-Copies the autocorrect FSTs, the autosuggest n-gram and the three emoji
-artifacts from obadh-ios into `app/src/main/assets/ObadhModels` (git-ignored), so
-both platforms ship byte-identical data. The engine 0.9.5 loanword FST is additionally
-pinned by release commit and SHA-256 in `sync-models.sh`; an older iOS artifact is
-replaced with the verified 93 KB engine release artifact. The engine 0.10 learned
-transliteration model (`autocorrect/translit.bin`, 3.6 MB) is pinned by SHA-256 too.
-It is optional: without a verified copy the script warns, the APK leaves it out and
-the keyboard keeps the rule-based correction channels. At runtime the first launch copies them
-to `filesDir/models` (versioned by app version and code) because the engine opens
-paths and APK assets are not files. The APK **deflates** them (about 24 MB
-smaller than storing them raw), and the copy decompresses as it goes: about
-1.6-1.9 s on the test phone, once per app version. Until it finishes the keyboard
-still types with the deterministic engine; the copy is verified byte-identical to
-the source artifacts.
+Fetches the six files of the engine's model set into
+`app/src/main/assets/ObadhModels/engine` and the emoji panel's two catalogs into
+`app/src/main/assets/ObadhModels/emoji` (all git-ignored). The engine's list is its
+`models.lock`, read from the `obadh_engine` crate Cargo resolves for the bridge, so
+the models always match the pinned engine: `bn.fst`, `en_bn_loanwords.fst`,
+`translit.bin`, `ranker.obrank`, `obadh-lm.obnlm` (31 MB) and `bn_emoji.bin`, each
+downloaded from its Hugging Face repository at a fixed commit and checked against
+its SHA-256. The two panel catalogs come from a fixed obadh-ios commit with their
+SHA-256 in the script. Nothing is committed to git. `--from DIR` copies matching files
+from a local directory instead of downloading (each is still checked), and `--check`
+verifies what is there without fetching.
+
+Every file ships in the APK, obadh-lm included. The engine opens files by path, and
+APK assets are not files, so the first start after an install or update copies them
+to `filesDir/models/<version code>-<install time>/` (`ModelInstaller`), staged and
+renamed so a half-copied set is never opened, and deletes the previous set. The APK
+**deflates** them (about 13 MB smaller than storing them raw) and the copy inflates
+as it goes: 343 ms on the Android 15 emulator, once per install. Until the model
+opens the keyboard types with the deterministic transliteration, which needs no
+model, and the emoji panel loads on its own.
 
 ## Size
+
+Engine 1.0.0 (measured 2026-12-11, optimized ARM64 release APK built without the
+voice library, signed with the debug key, against `main` at 2260bad built the same
+way): **41.29 MB** against 33.61 MB (+7.67 MB). obadh-lm takes the n-gram's place
+and is about the same size raw (31.07 against 32.62 MB), but it is weights that
+deflate to 80% where the n-gram went to 54%: 24.92 MB in the APK against 17.64 MB.
+The ranker and the word emoji index add 0.08 MB deflated, the inline emoji file
+they replace was 0.04 MB, and the bridge library is 1.22 MB against 0.87 MB.
+Installed apps hold 1.4 MB less in `filesDir/models` (45.05 MB of models).
 
 Measured on 2026-10-07 (decimal MB; the release build is unsigned and universal,
 all three ABIs).
@@ -117,7 +134,7 @@ are about 1.3 MB. A per-ABI split (a Play app bundle) saves only about 1.2 MB mo
 because the native libraries are small.
 
 The remaining cost is that the models exist twice on the device: compressed in the
-APK and extracted in `filesDir/models` (38.9 MB). Removing the second copy needs the
+APK and extracted in `filesDir/models` (45.05 MB with engine 1.0.0). Removing the second copy needs the
 engine to open a model from a file descriptor and offset, which means storing the
 assets uncompressed again (the two are mutually exclusive) and a change in
 `obadh_engine`, shared with iOS. Smaller models are the other lever, and also an
@@ -129,17 +146,20 @@ engine-side change.
 2. Bump the exact `obadh_engine = { version = "=x.y.z" }` pin in
    `rust/obadh-jni/Cargo.toml` to a release published on crates.io, so CI resolves it
    from the registry.
-3. Update the loanword release commit/checksum and the `translit.bin` checksum in
-   `scripts/sync-models.sh` and ensure
-   obadh-ios has matching remaining artifacts (the n-gram, `bn.fst` and emoji files are
-   copied unpinned; the emulator suite pins their fingerprints), then `./scripts/bootstrap.sh`.
-   Bump app version/code so installed apps extract the updated models.
-4. `./gradlew :app:testDebugUnitTest`, then install and check **About**
-   shows the new engine version through its C ABI. Verify a new loanword in a real editor.
-5. Commit.
+3. `cargo update -p obadh_engine` in `rust/obadh-jni`, then `./scripts/bootstrap.sh`:
+   the model fetch follows the bumped crate's `models.lock`. A different C ABI version
+   means `EngineInfo.ABI_VERSION`, the JNI shim and the Kotlin wrappers change with it.
+4. Regenerate the glide vocabulary ([bangla-glide.md](bangla-glide.md#rebuilding-the-model))
+   and update `MODEL_FINGERPRINT` in `scripts/test-native-keyboard.py` when the model
+   set changes. Vendor the engine's typing cases into `app/src/test/resources/typing-cases`.
+5. `cargo build --release` in `rust/obadh-jni`, then
+   `OBADH_REQUIRE_ENGINE=1 ./gradlew :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest`,
+   then install, run the emulator suites and check **About** shows the engine
+   version through its C ABI.
+6. Commit.
 
-The loanword FST has a build-time checksum pin; the remaining model artifacts do
-not yet have independent Android pins. See [KNOWN-ISSUES.md](../KNOWN-ISSUES.md#ki-005).
+Every model file is pinned by SHA-256 at fetch time; the emulator suite also checks
+the opened set's fingerprint. See [KNOWN-ISSUES.md](../KNOWN-ISSUES.md#ki-005).
 
 ## Device install
 
@@ -170,8 +190,8 @@ keyboard on and select it themselves, so the app's setup flow is the way in.
 
 | Type | Purpose |
 |---|---|
-| `debug` | Development. Includes `KeyboardPreviewActivity` and honours the `screen` and `step` launch extras. |
-| `release` | R8-minified, with a keep rule for the JNI entry class. It **builds** (`./gradlew :app:assembleRelease`, about 19 MB), has been run on a device, and is signed with the release key (see Signing). |
+| `debug` | Release behaviour plus test tooling: the probe activity and receiver the emulator suites drive, recorded speech in place of the microphone (`VoiceFileCapture`), swipe decode timings (tag `ObadhGestureTiming`), and the `screen` launch extra that opens a settings screen directly. |
+| `release` | R8-minified, with a keep rule for the JNI entry class. It **builds** (`./gradlew :app:assembleRelease`, about 41 MB, see [Size](#size)), has been run on a device, and is signed with the release key (see Signing). |
 
 ## Signing
 
@@ -208,14 +228,12 @@ answers and the owner checklist are in [play-store/README.md](play-store/README.
 
 Two GitHub Actions workflows live in `.github/workflows/`.
 
-- **`ci.yml`** runs on every push to `main` and every pull request: it checks out this repo
-  and `unmukto-org/obadh-ios` (the models), syncs the models, builds the native library for
-  the shipped ARM64 ABI, runs the unit tests and builds the debug APK, which it uploads as an
-  artifact (14 days).
-  The engine comes from crates.io through the exact pin; the models, including the
-  checksum-pinned `translit.bin` and the V4 n-gram, come from obadh-ios `main`, so a
-  model change has to land there first. Without a verified `translit.bin` CI still
-  passes but builds an APK without the learned channel.
+- **`ci.yml`** runs on every push to `main` and every pull request: it fetches the models
+  (`scripts/fetch-models.py`), builds the native library for the shipped ARM64 ABI and the
+  bridge for the host, runs the unit tests with `OBADH_REQUIRE_ENGINE=1` so the real-engine
+  tests cannot skip, and builds the debug APK, which it uploads as an artifact (14 days).
+  The engine comes from crates.io through the exact pin, and the models from its
+  `models.lock`.
 - **`release.yml`** runs when a tag `v*` is pushed. It refuses a tag that does not match
   `versionName` in `app/build.gradle.kts` or that has no matching section in
   [CHANGELOG.md](../CHANGELOG.md) (that section becomes the release notes), runs the tests,
