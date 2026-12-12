@@ -73,18 +73,6 @@ row carries the Latin digits, the only place both numeral systems can sit. `?` a
 `!` are sentence terminators, so they commit the current word like the dedicated
 keys. Phones have no secondary glyphs.
 
-## Reviewing a layout without a tablet
-
-Debug builds include `KeyboardPreviewActivity`, which renders the real
-`KeyboardView` as if the device had a given width and scales it to fit the
-screen. It changes no device setting and is not in release builds.
-
-```bash
-adb shell am start -n org.unmukto.obadh/.debug.KeyboardPreviewActivity \
-  --ei sw 1000 --es mode numbers --ez land true
-# sw: smallest width in dp; mode: letters|numbers|symbols; land: landscape
-```
-
 ## Adding a key or a family
 
 Add the key to `Key`, give it a label in `KeyboardView.label`, handle it in

@@ -118,14 +118,6 @@ def main():
         destination = HOST / "app/src/test/java" / source.relative_to(ROOT / "integration/heliboard/tests")
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, destination)
-    debug = HOST / "app/src/debug/java/helium314/keyboard/event"
-    debug.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ROOT / "integration/heliboard/debug/ObadhProbeActivity.kt", debug / "ObadhProbeActivity.kt")
-    (HOST / "app/src/debug/AndroidManifest.xml").write_text(
-        '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application>'
-        '<activity android:name="helium314.keyboard.event.ObadhProbeActivity" android:exported="true" '
-        'android:theme="@android:style/Theme.Material.Light.NoActionBar" />'
-        '</application></manifest>')
     bridge = main_dir / "java/org/unmukto/obadh/engine/ObadhNative.kt"
     bridge.parent.mkdir(parents=True, exist_ok=True)
     for source in (ROOT / "engine/src/main/kotlin/org/unmukto/obadh/engine").glob("*.kt"):
