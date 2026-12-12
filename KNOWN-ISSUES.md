@@ -6,7 +6,7 @@ The entries below are open issues of the native keyboard host; see
 emulator suites drive the installed APK with real-model correction and the JNI
 bridge; what physical phones and tablets still need to confirm is listed per entry.
 
-Updated: **2026-12-11**. Only open issues and what remains unverified belong here.
+Updated: **2026-12-12**. Only open issues and what remains unverified belong here.
 Resolved work belongs in [CHANGELOG.md](CHANGELOG.md). Add dated evidence to the
 relevant issue, and remove an entry when its acceptance checks pass.
 
@@ -63,6 +63,11 @@ spellings never reach the learned channel). CI builds the host bridge and runs t
 unit tests with `OBADH_REQUIRE_ENGINE=1`, so these tests fail there instead of
 skipping. `scripts/test-native-keyboard.py` repeats the checks on the emulator
 through the installed APK.
+
+**2026-12-12, engine 1.0.1:** the local run with `OBADH_REQUIRE_ENGINE=1` executes
+`EngineIntegrationTest` (10 tests) and `TypingCasesTest`, none skipped, and the
+emulator suite reads version 1.0.1, C ABI 4 and the pinned fingerprint from the
+installed APK. CI is the check that remains.
 
 **Acceptance:** one CI run on `main` shows `EngineIntegrationTest` executed, not
 skipped; then remove this entry.
