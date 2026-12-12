@@ -453,6 +453,15 @@ def run():
             screen()
             assert learned_word not in inspect()['words'], (learned_word, inspect())
             print('PASS Bangla model-only prediction', key, flush=True)
+            # The field still ranks as typing does anywhere, and teaches the store nothing.
+            type_text('valo')
+            screen()
+            assert 'ভালো' in inspect()['words'], (key, inspect())
+            type_text(' obadhgoponshobdo ')
+            word = text().split()[-1]
+            time.sleep(1.5)  # past the coalesced write
+            assert word.encode() not in (app_file('obadh-personal.bin') or b''), (key, word)
+            print('PASS a no-learning field ranks and learns nothing', key, flush=True)
             command('configure', **{'native.always_incognito_mode': False, 'native.use_personalized_dicts': True})
     finally:
         command('configure', **{'native.always_incognito_mode': False})
@@ -506,13 +515,16 @@ def run():
     start(initial='ভাত খাই ')
     start(initial='আমি ')
     assert inspect()['synced'] == 'আমি ', inspect()['synced']
-    for field, initial, typed in (('password', 'hunter2 ', 'abc '), ('number', '12345', '678')):
+    for field, initial, typed in (('password', 'hunter2 ', 'zqxv '), ('number', '12345', '678')):
         start(field=field, initial=initial)
         command('selection', position=0)
         command('selection', position=len(initial))
         type_text(typed)
         screen()
-        assert inspect()['synced'] == 'আমি ', (field, inspect()['synced'])
+        state = inspect()
+        assert state['synced'] == 'আমি ', (field, state['synced'])
+        # Nor is it ranked: the engine never sees the field's text or its keys.
+        assert not any(secret in (state['ranked'] or '') for secret in (initial.strip(), typed.strip())), (field, state['ranked'])
     start('en')
     synced = inspect()['synced']
     start('en', initial='hello there ')

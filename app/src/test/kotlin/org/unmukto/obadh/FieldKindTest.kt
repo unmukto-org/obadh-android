@@ -28,6 +28,28 @@ class FieldKindTest {
             assertFalse(FieldKind.readsContext("bn", type, false))
     }
 
+    @Test fun everyOtherBanglaFieldIsReadAsBefore() {
+        val variations = listOf(InputType.TYPE_TEXT_VARIATION_NORMAL, InputType.TYPE_TEXT_VARIATION_PERSON_NAME,
+            InputType.TYPE_TEXT_VARIATION_POSTAL_ADDRESS, InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE,
+            InputType.TYPE_TEXT_VARIATION_LONG_MESSAGE, InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT,
+            InputType.TYPE_TEXT_VARIATION_FILTER, InputType.TYPE_TEXT_VARIATION_PHONETIC, InputType.TYPE_TEXT_VARIATION_EMAIL_SUBJECT)
+        for (variation in variations) for (flags in listOf(0, InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS))
+            assertTrue(variation.toString(), FieldKind.readsContext("bn", text or variation or flags, true))
+    }
+
+    @Test fun aNoLearningFieldIsReadButNeverLearns() {
+        val message = text or InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE
+        assertTrue(FieldKind.learns("bn", message, true, incognito = false, personalized = true))
+        // Incognito (or a field asking for no personalized learning) and personalization off:
+        // the field is still read and ranked, and teaches nothing.
+        for ((incognito, personalized) in listOf(true to true, false to false, true to false)) {
+            assertTrue(FieldKind.readsContext("bn", message, true))
+            assertFalse(FieldKind.learns("bn", message, true, incognito, personalized))
+        }
+        for (type in passwords) assertFalse(FieldKind.learns("bn", type, false, incognito = false, personalized = true))
+        assertFalse(FieldKind.learns("en", message, true, incognito = false, personalized = true))
+    }
+
     @Test fun banglaTextIsReadAndOtherLanguagesAreNot() {
         val message = text or InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         assertTrue(FieldKind.readsContext("bn", message, true))

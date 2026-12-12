@@ -134,6 +134,9 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                 // A store of its own on the keyboard's model: the user's learning is never touched.
                 Thread({
                     val result = runCatching {
+                        // Right after an install the keyboard may still be copying and opening its models.
+                        val deadline = android.os.SystemClock.elapsedRealtime() + 20_000
+                        while (NativeObadhFeatures.model == null && android.os.SystemClock.elapsedRealtime() < deadline) Thread.sleep(100)
                         val model = checkNotNull(NativeObadhFeatures.model) { "Model not open" }
                         val personal = org.unmukto.obadh.engine.ObadhPersonal()
                         val session = org.unmukto.obadh.engine.ObadhSession(model, personal)
@@ -219,6 +222,7 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                 val json = org.json.JSONObject().put("auto", words.mWillAutoCorrect)
                     .put("models", NativeObadhFeatures.model != null)
                     .put("synced", NativeObadhFeatures.lastSynced ?: org.json.JSONObject.NULL)
+                    .put("ranked", NativeObadhFeatures.lastRanked ?: org.json.JSONObject.NULL)
                     .put("timings", org.json.JSONObject()
                         .put("open_ms", NativeObadhFeatures.Timings.openMillis)
                         .put("install_ms", org.unmukto.obadh.settings.ModelInstaller.lastInstallMillis ?: -1)

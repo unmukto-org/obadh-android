@@ -64,12 +64,14 @@ the worker resynchronizes the session ahead of the next key, coalescing a burst 
 moves into one. A new field reports once the connection's caches hold its text, after
 `resetCachesUponCursorMove`. Only a field Obadh reads reports at all
 (`readsContext`: Bangla, and not a password, number, phone or, with smart fields,
-email or URL field); the text of any other field is not even read for the engine. A 32-entry cache of rank answers, keyed by context and keys, lets
+email or URL field: exactly the fields that show Bangla suggestions); the text of any
+other field is not even read for the engine. A 32-entry cache of rank answers, keyed by context and keys, lets
 the commit-time query reuse the answer the bar was built from, so fast typing
 cannot commit a stale loanword or correction. The commit hook passes the commit
 type and the text before the committed word, and learning runs on the worker. With
 learning off or in incognito, rank, sync and next words use a session without the
-store, cached apart from the learning session's answers.
+store, cached apart from the learning session's answers: such a field keeps its
+suggestions and teaches nothing (`FieldKind.learns`).
 Existing editor words are never replayed into the personal store. Cursor reads for
 pairs happen only on relevant symbol/delete keys. Store writes are coalesced and
 atomic; emoji search runs away from the UI thread and rejects stale results.
