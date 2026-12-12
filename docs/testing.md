@@ -57,7 +57,9 @@ store in a store of its own (below). In the editor they type the same words at s
 and check that backspace right after `valo ` restores ভাল, which is then kept. The
 host matrix checks the bar after an empty field (the neutral strip), a newline, a
 dari and a full stop. They also cover both languages, fast boundaries, correction
-policy, next-word prediction, personal OOV words in the actual strip and saved to
+policy (an exact loanword committed before the answer and from the bar that shows it),
+words of 65, 100 and 300 letters past the engine's key bound, the text the engine
+reads when a field opens (never a password, number or English field's), next-word prediction, personal OOV words in the actual strip and saved to
 the store, Delete learned words in the settings app clearing the keyboard, a clear
 marker raised while the keyboard was not running, incognito/learning-off queries,
 shortcuts and pairs on/off, email/numeric fields, a word emoji replacing its word, a
