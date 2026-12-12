@@ -7,7 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.os.Process
 import androidx.work.*
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.protectedPrefs
@@ -194,7 +193,9 @@ class SwipeDownloadReceiver : BroadcastReceiver() {
 class KeyboardReloadReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         // This private receiver is declared exclusively in :keyboard (also works on API 26).
-        Process.killProcess(Process.myPid())
+        // Learning still waiting for its save is written before the process goes.
+        goAsync()
+        org.unmukto.obadh.keyboard.NativeObadhFeatures.restartProcess()
     }
 }
 
