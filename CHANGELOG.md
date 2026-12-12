@@ -7,7 +7,7 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 ## v0.3.0 (unreleased)
 
 - Engine 1.0.1 through C ABI 4 (2026-12-12). obadh-lm, the engine's 31 MB word
-  model, reads the text before the cursor (up to 512 characters) and ranks the
+  model, reads the text before the cursor (its last 4096 bytes) and ranks the
   Bangla candidates; the bar shows that order after what you typed. Space still
   applies a correction only through the calibrated gate, which reads the
   generator's own order with the same thresholds. Next words come from obadh-lm
@@ -33,6 +33,17 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
   memory (97 to 101 MB against 76 MB on the Android 15 emulator).
 - On the Android 15 emulator the bar answers a letter in 4.5 ms at p99 (budget 8 ms)
   and gives next words at space in 10.2 ms (budget 16 ms).
+- Glide typing keeps every word. Letters typed right after a glided word start the
+  next word instead of joining it, keys pressed before a glided word appears wait for
+  it (at most a second), and space commits the word the glide showed without decoding
+  the gesture a second time.
+- Learning waiting for its save is written before the keyboard process ends, when
+  installing swipe typing restarts it or Android stops the keyboard.
+- Delete learned words fails with a message, instead of reporting success, when the
+  clear marker cannot be read or a file of the store cannot be deleted.
+- Fields Obadh does not read, such as passwords, are not read for context on any
+  key, and the word before a space is read for a text shortcut only where one can
+  expand.
 - The unregistered canvas keyboard (its service, composer and views) was removed.
 
 - Voice typing in Bangla, recognized on the phone. The microphone key used to hand
