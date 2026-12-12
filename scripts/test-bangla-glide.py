@@ -63,6 +63,10 @@ def run():
         assert n.inspect()['commit_context'] == 'আমি ভালো ', n.inspect()['commit_context']
         n.type_text('ami ')
         n.expect('আমি ভালো আছি আমি ', 'Phonetic taps immediately after glide')
+        n.start('bn')
+        t.glide('achi')
+        n.type_text('tumi ')
+        n.expect('আছি তুমি ', 'Letters right after a glided word start the next word')
 
         n.start('bn')
         n.type_text('ami')

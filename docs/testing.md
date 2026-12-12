@@ -98,7 +98,8 @@ switch. Touch fixtures use the same debug editor and do not add an emulator imag
 checks actual Bangla native decoding, phonetic aliases, continuous spacing, the
 whole text before a glided word reaching learning (the spaces glides put in, and
 after 600 characters of text),
-tap/glide transitions, punctuation, whole-word deletion, bilingual switching,
+tap/glide transitions (letters right after a glided word start the next word),
+punctuation, whole-word deletion, bilingual switching,
 protected fields, incognito and resized phone/tablet layouts in both orientations.
 `ANDROID_SERIAL=emulator-5554 python3 scripts/test-native-shift.py` checks actual
 Shift and Caps Lock touches: `t` → `ত`, Shift + `t` → `ট`, one-shot release,

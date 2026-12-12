@@ -24,8 +24,10 @@ does not join them together.
 The gesture boundary check also recognizes Unicode combining marks, so Bangla
 words ending in a dependent vowel sign receive the same automatic word separation
 as words ending in letters. Tap → glide and glide → tap transitions both preserve
-word boundaries, including across language changes. The decoder's word is the one
-that commits; a space after it does not decode the gesture again.
+word boundaries, including across language changes. A letter right after a glided
+word starts the next word: the glided word commits first, as it does for any other
+key. The decoder's word is the one that commits; a space after it does not decode
+the gesture again.
 
 Tap transliteration, correction, personal learning, prediction and field policy
 remain in Obadh's engine C ABI. The adapter returns no tap candidates.
