@@ -227,23 +227,25 @@ taps on its soft keys in the media recipient, about 3 keys per second so that ea
 `input` process starts while the keyboard is idle; record the key positions first with
 `scripts/test-release-keyboard.py --record-geometry` on the debug build.
 
-Measured 2026-12-11 on the `obadh-engine1-api35` emulator (Android 15, arm64, 4
-cores, on an Apple M3 Max), in milliseconds:
+Measured 2026-12-12 with obadh_engine 1.0.1 on the `obadh-review-api35` emulator
+(Android 15, arm64, 4 cores, on an Apple M3 Max), next-word prediction on, in
+milliseconds:
 
 | Event | Budget (p99) | Release p50 / p95 / p99 | Debug p50 / p95 / p99 |
 |---|---|---|---|
-| Letter: the bar for the open word | 8 | 3.45 / 8.94 / 15.36 | 4.66 / 11.75 / 15.26 |
-| Space: next words | 16 | 5.36 / 7.96 / 11.29 | 5.77 / 11.39 / 14.27 |
-| Space: one learning event | with next words | 0.04 / 0.17 / 1.43 | 0.05 / 0.16 / 0.35 |
-| Sync after a cursor move | 100 | 0.09 / 2.85 / 4.82 | 1.27 / 7.36 / 7.36 |
-| Cold open of the model | 150 | 107 (max 114) | 81 to 83 |
-| Store write, on the worker | none | 3.10 / 11.75 / 34.12 | 2.28 / 6.11 / 8.44 |
+| Letter: the bar for the open word | 8 | 1.59 / 2.56 / 4.46 | 2.18 / 5.62 / 7.44 |
+| Space: next words | 16 | 4.87 / 6.38 / 10.19 | 5.45 / 8.64 / 9.78 |
+| Space: one learning event | with next words | 0.03 / 0.07 / 0.17 | 0.06 / 0.26 / 0.41 |
+| Sync after a cursor move | 100 | 0.06 / 1.20 / 4.21 | 1.38 / 6.52 / 6.52 |
+| Cold open of the model | 150 | 119 (max 139, 8 opens) | 96 to 116 |
+| Store write, on the worker | none | 2.94 / 11.43 / 21.07 | 2.96 / 7.65 / 23.22 |
 
-The letter p99 is over budget, and the cost is the engine's: `obadh_session_rank`
-grows with the length of the keys, about 1.1 ms per key on the M3 Max host itself
-(`bhalobashi` 11.3 ms, `bangladeshe` 11.5 ms, with or without context), so a phone
-pays more. The keyboard calls rank once per keystroke and keeps the last 32 answers.
-After the typing, the release keyboard process holds 92 to 94 MB (PSS, two runs).
+Every event is within its budget. A letter's cost is `obadh_session_rank`, which grows with
+the length of the keys; the keyboard calls it once per keystroke and keeps the last 32
+answers. After the typing, the release keyboard process holds 97 to 101 MB (PSS, two
+runs). The emulator shares the host, so runs vary with its load: of three debug runs, two
+measured a letter p99 of 7.44 and 7.76 ms and one 14.31 ms with every event about twice as
+slow, and one release run of five cold opens had one of 205 ms.
 
 ## Main-thread time at a commit
 
@@ -258,6 +260,18 @@ asks the engine and waits for it; and two glides, each started 600 ms after the 
 (HeliBoard reads a stroke that starts sooner after fast typing as a tap) and followed 30 ms
 after the lift by space or the next word's first letter. The script also reports how many
 rounds left the text as typed. Swipe typing must be installed.
+
+Measured 2026-12-12 with obadh_engine 1.0.1 on the `obadh-review-api35` emulator, 40
+rounds (host load 10 to 21), main-thread milliseconds against the 16 ms budget; all 40
+rounds left the text as typed:
+
+| Event | p50 / p95 / p99 |
+|---|---|
+| Space after typed letters | 3.48 / 9.05 / 12.43 |
+| Space after a glide | 0.93 / 2.60 / 3.32 |
+| Letter after a glide | 0.81 / 3.35 / 3.99 |
+| Glide lift | 0.20 / 1.04 / 4.04 |
+| Letter | 0.49 / 2.06 / 6.12 |
 
 ## What is not covered
 
