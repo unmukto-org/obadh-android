@@ -102,6 +102,10 @@ def apply(main, replace):
     replace(base / 'latin/common/Constants.java',
         '    public static final int GET_SUGGESTED_WORDS_TIMEOUT = BuildConfig.DEBUG ? 500 : 200; // debug build is slow, and timeout is annoying for testing',
         '    public static final int GET_SUGGESTED_WORDS_TIMEOUT = 200;')
+    # The text cache holds all the context the engine reads, so reading it never waits on the editor.
+    replace(base / 'latin/common/Constants.java',
+        '    public static final int EDITOR_CONTENTS_CACHE_SIZE = 1024;',
+        '    public static final int EDITOR_CONTENTS_CACHE_SIZE = helium314.keyboard.latin.obadh.ObadhContext.CACHE;')
     # Bangla personalization belongs to the engine; never maintain a second native history.
     ime = base / 'latin/LatinIME.java'
     replace(ime, '                mSettings.getCurrent().mUsePersonalizedDicts\n',

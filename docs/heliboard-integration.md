@@ -56,8 +56,13 @@ available before they complete, since the literal needs no model. Native suggest
 workers use immutable composer snapshots, coalesced requests and generation checks.
 
 Every suggestion snapshot carries the committed text before the open word
-(`ObadhContext`: up to 512 characters from `getTextBeforeCursor`, never starting
-inside a word). The engine answers for that text: the session resynchronizes itself
+(`ObadhContext`: up to 4097 UTF-16 units from `getTextBeforeCursor`, one more than the
+engine's window has bytes). The engine cuts its own 4096-byte window from it and
+tells a cut text from a whole one, so it reads exactly what it would read from the
+whole field; learning gets the text before a committed word, a glide's included, the
+same way. The connection's text cache holds that much and an open word
+(`EDITOR_CONTENTS_CACHE_SIZE` is `ObadhContext.CACHE`), so the read never waits on
+the editor. The engine answers for that text: the session resynchronizes itself
 on every call and keeps what it can of its cached context. Cursor moves and new
 fields also report the text through `ObadhExtension.textBeforeCursorChanged`, and
 the worker resynchronizes the session ahead of the next key, coalescing a burst of

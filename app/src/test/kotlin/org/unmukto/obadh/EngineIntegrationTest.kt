@@ -1,5 +1,6 @@
 package org.unmukto.obadh
 
+import helium314.keyboard.latin.obadh.ObadhContext
 import org.junit.Assert.*
 import org.junit.Test
 import org.unmukto.obadh.engine.*
@@ -88,6 +89,39 @@ class EngineIntegrationTest {
                     assertTrue(word in session.nextWords("আমার ", 6, now).map { it.text })
                     assertFalse(word in plain.nextWords("আমার ", 6, now).map { it.text })
                     assertEquals(ObadhStatus.OK, session.sync("আমার "))
+                }
+            }
+        }
+    }
+
+    /**
+     * The keyboard passes the text before a word through ObadhContext. For any field the engine
+     * reads from it exactly what it reads from the whole text: what a commit learns (a glide's
+     * included), the next words and the ranking.
+     */
+    @Test fun thePassedContextReadsAsTheWholeText() {
+        val model = RealEngine.requireModel()
+        val word = "ভাত"
+        val texts = listOf(
+            "আমি ",
+            "আমি " + "hello ".repeat(100), // the previous Bangla word 600 units back, same sentence
+            "x".repeat(600) + " ", // one long token: what follows it does not start a sentence
+            "আমি তুমি সে ".repeat(400), // past the engine's window
+            "শুভ " + "😀".repeat(2100) + " আমার ", // a surrogate pair at the cut
+        )
+        for (text in texts) {
+            val passed = ObadhContext.before(text + word, word)
+            assertTrue(text.endsWith(passed))
+            fun learned(committed: String) = ObadhPersonal().use { personal ->
+                personal.learn(model, committed, word, Event.TYPED, now)
+                personal.export()
+            }
+            assertArrayEquals(text.take(24), learned(text), learned(passed))
+            ObadhSession(model, null).use { whole ->
+                ObadhSession(model, null).use { session ->
+                    assertEquals(text.take(24), whole.nextWords(text, 6, now), session.nextWords(passed, 6, now))
+                    assertEquals(text.take(24), whole.rank(text, "valo", now, ObadhSession.MAX_LIST),
+                        session.rank(passed, "valo", now, ObadhSession.MAX_LIST))
                 }
             }
         }
