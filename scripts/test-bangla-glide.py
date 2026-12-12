@@ -59,6 +59,8 @@ def run():
             t.glide(roman)
         n.command('key', code=32)
         n.expect('আমি ভালো আছি ', 'Continuous Bangla swipe spacing')
+        # Learning reads the whole text before the glided word, the spaces glides put in included.
+        assert n.inspect()['commit_context'] == 'আমি ভালো ', n.inspect()['commit_context']
         n.type_text('ami ')
         n.expect('আমি ভালো আছি আমি ', 'Phonetic taps immediately after glide')
 
@@ -67,6 +69,16 @@ def run():
         t.glide('bhalo')
         n.command('key', code=32)
         n.expect('আমি ভালো ', 'Tap-to-glide space after a Bangla dependent vowel sign')
+        assert n.inspect()['commit_context'] == 'আমি ', n.inspect()['commit_context']
+        # After a long text: the text before the glided word reaches learning whole, not a tail of it.
+        initial = 'আমি ' + 'hello ' * 100
+        n.start('bn', initial=initial)
+        n.command('selection', position=len(initial))
+        t.glide('bhalo')
+        n.command('key', code=32)
+        n.expect(initial + 'ভালো ', 'Glide after a long text')
+        assert n.inspect()['commit_context'] == initial, n.inspect()['commit_context']
+        print('PASS learning reads the whole text before a glided word', flush=True)
         n.start('bn')
         n.type_text('ami')
         t.tap(t.positions([-227])[-227])

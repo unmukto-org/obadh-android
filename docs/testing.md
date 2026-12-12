@@ -95,7 +95,9 @@ languages. The optional swipe decoder must already be installed via the app's
 switch. Touch fixtures use the same debug editor and do not add an emulator image.
 
 `ANDROID_SERIAL=emulator-5554 python3 scripts/test-bangla-glide.py` additionally
-checks actual Bangla native decoding, phonetic aliases, continuous spacing,
+checks actual Bangla native decoding, phonetic aliases, continuous spacing, the
+whole text before a glided word reaching learning (the spaces glides put in, and
+after 600 characters of text),
 tap/glide transitions, punctuation, whole-word deletion, bilingual switching,
 protected fields, incognito and resized phone/tablet layouts in both orientations.
 `ANDROID_SERIAL=emulator-5554 python3 scripts/test-native-shift.py` checks actual
