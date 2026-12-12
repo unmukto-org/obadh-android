@@ -267,7 +267,6 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                 val index = intent.getIntExtra("index", 0)
                 if (index in 0 until words.size()) ime.pickSuggestionManually(words.getInfo(index))
             }
-            "search_panel" -> ime.launchEmojiSearch()
             "clipboard" -> {
                 val clip = android.content.ClipData.newPlainText("Integration test", intent.getStringExtra("text").orEmpty())
                 if (intent.getBooleanExtra("sensitive", false)) clip.description.extras = android.os.PersistableBundle().apply {

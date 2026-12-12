@@ -895,3 +895,13 @@ def apply(main, replace):
         '        final var obadhVoice = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();\n'
         '        if (obadhVoice != null) obadhVoice.voiceCursorMoved();\n'
         '        // if all text is gone, we treat it like onStartInput\n')
+    # A debug build behaves as the release build does: HeliBoard's debug mode (extra checks that
+    # throw, a foldable sensor path) stays off, and toolbar preferences upgrade only with the version.
+    replace(base / 'latin/settings/Defaults.kt',
+        '    val PREF_DEBUG_MODE = BuildConfig.DEBUG\n',
+        '    val PREF_DEBUG_MODE = false // same in debug builds\n')
+    replace(base / 'latin/App.kt',
+        '        if (BuildConfig.DEBUG) // do this on every debug apk start because we may work on adding a new toolbar key\n'
+        '            upgradeToolbarPrefs(prefs())\n',
+        '        // Toolbar preferences upgrade with the version (checkVersionUpgrade),\n'
+        '        // in debug builds as in release; two lines keep the release line numbers.\n')
