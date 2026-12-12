@@ -55,8 +55,10 @@ object NativeObadhFeatures : ObadhExtension {
     private var pendingSave: ScheduledFuture<*>? = null
     /** The text a burst of cursor moves left before the cursor, and whether the field learns. */
     private val pendingSync = AtomicReference<Pair<String, Boolean>?>(null)
-    /** Debug builds: the text the last sync read, for the probe. */
+    /** Debug builds: the text the last sync read and the context and keys last ranked, for the probe. */
     @Volatile var lastSynced: String? = null
+        private set
+    @Volatile var lastRanked: String? = null
         private set
 
     /** The last learned commit, for undoing it once if backspace restores the literal. Worker only. */
@@ -288,8 +290,8 @@ object NativeObadhFeatures : ObadhExtension {
     }
 
     /** Learning is on: not incognito, personalized suggestions on, and an ordinary Bangla field. */
-    private fun learns(settings: SettingsValues) = readsContext(settings) &&
-        !settings.mIncognitoModeEnabled && settings.mUsePersonalizedDicts
+    private fun learns(settings: SettingsValues) = FieldKind.learns(settings.mLocale.language,
+        settings.mInputAttributes.mInputType, options.smartFields, settings.mIncognitoModeEnabled, settings.mUsePersonalizedDicts)
 
     private fun isProtected(word: String) = personalLoaded && personal.isProtected(word, now())
 
@@ -307,6 +309,7 @@ object NativeObadhFeatures : ObadhExtension {
 
     private fun rank(session: ObadhSession, before: String, keys: String): Ranking {
         val key = (if (session === plainSession) "plain\u0000" else "") + before + '\u0000' + keys
+        if (org.unmukto.obadh.BuildConfig.DEBUG) lastRanked = before + keys
         synchronized(rankings) { rankings[key] }?.let { return it }
         return session.rank(before, keys, now(), ObadhSession.MAX_LIST).also { synchronized(rankings) { rankings[key] = it } }
     }

@@ -23,6 +23,13 @@ enum class FieldKind(val forcesEnglish: Boolean = false) {
         fun readsContext(language: String, inputType: Int, smartFields: Boolean) =
             language == "bn" && !literal(inputType, smartFields)
 
+        /**
+         * Typing teaches the personal store: a field the engine reads, outside incognito (which
+         * covers fields that ask for no personalized learning) and with personalized suggestions on.
+         */
+        fun learns(language: String, inputType: Int, smartFields: Boolean, incognito: Boolean, personalized: Boolean) =
+            readsContext(language, inputType, smartFields) && !incognito && personalized
+
         fun ofInputType(type: Int): FieldKind {
             val variation = type and InputType.TYPE_MASK_VARIATION
             return when (type and InputType.TYPE_MASK_CLASS) {
