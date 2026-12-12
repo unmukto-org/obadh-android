@@ -6,8 +6,8 @@
 platforms. At its core is
 [obadh_engine](https://github.com/nsssayom/obadh_engine), a deterministic
 Roman-to-Bangla transliteration engine and runtime SDK written in Rust: fast,
-accurate, dictionary-free at the core, with FST autocorrect and n-gram
-autosuggest as separable layers. This repository is the **Android deliverable**:
+accurate, dictionary-free at the core, with FST correction, the obadh-lm word
+model and personal learning as separable layers. This repository is the **Android deliverable**:
 a native keyboard (`InputMethodService`) for phones and tablets, built on that
 engine and on the same philosophy as [obadh-ios](../obadh-ios).
 
@@ -33,10 +33,11 @@ and `baqq` → **বাঁ**.
   output first, then engine-ranked corrections. Optional auto-insert commits a
   correction on space only when a strict, measurable confidence gate passes, and
   tapping your own quoted spelling protects it. ([the gate](docs/autocorrect.md))
-- **Next-word suggestions and personal learning** from the engine's bundled
-  n-gram model plus a fingerprint-validated personal overlay.
+- **Ranking, next words and personal learning** from obadh-lm, the engine's
+  on-device word model, which reads the text before the cursor, and the engine's
+  personal store, which learns from what you commit.
 - **Emoji, the way you actually say it.** Inline emoji suggestions for the word
-  being typed (ভালোবাসা → ❤️), and a full emoji panel with categories, recents,
+  or phrase being typed (ভালোবাসা → ❤️, শুভ জন্মদিন → 🎂), and a full emoji panel with categories, recents,
   skin tones, and English and Bangla search. ([the pipeline](docs/emoji.md))
 - **Bangla numerals and punctuation:** ০–৯, `৳` and `।`, with double-space full
   stops in the active language. Numeric, email and password fields retain literal
@@ -63,7 +64,7 @@ and `baqq` → **বাঁ**.
 
 ```bash
 git clone <this repo> && cd obadh-android
-./scripts/bootstrap.sh             # syncs models, builds the native library
+./scripts/bootstrap.sh             # fetches the pinned models, builds the native library
 ./gradlew :app:testDebugUnitTest   # unit tests against the real artifacts
 ./gradlew :app:installDebug        # install on a connected device
 ```
@@ -90,7 +91,7 @@ the shared bridge. The small checked adapter is described in the integration gui
 | Doc | Covers |
 |---|---|
 | [architecture.md](docs/architecture.md) | Components, the JNI boundary, threading, the composer boundary, state and storage |
-| [text-composition.md](docs/text-composition.md) | Legacy composition reference; current native behavior links to the integration guide |
+| [text-composition.md](docs/text-composition.md) | Composition reference; native behavior links to the integration guide |
 | [autocorrect.md](docs/autocorrect.md) | The engine/client policy split and the auto-insert confidence gate |
 | [emoji.md](docs/emoji.md) | Data, inline suggestions, the panel, search, recents, skin tones |
 | [voice-typing.md](docs/voice-typing.md) | On-device Bangla dictation: recording in the keyboard, the model download, the listening bar, measurements |
@@ -111,19 +112,19 @@ the docs here say so.
 
 ```
 app/src/main/kotlin/org/unmukto/obadh/
-  engine/      Composer and correction policy; legacy composition references
+  engine/      Correction gate, bar, emoji-tap and learning policy
   keyboard/    Native service adapter and bilingual feature runtime
   emoji/       Data stores, the panel view, recents, skin tones
   voice/       Voice typing: capture, recognition pipeline, text reconciler, model download
-  settings/    Preferences, learned words, model installer, install state
+  settings/    Preferences, the personal store's files, model installer, install state
   app/         The containing app (Compose): setup, settings, about, privacy
 engine/src/     Shared Kotlin bridge to the engine C ABI
 integration/heliboard/ Pinned native-host preparation, extension seam and tests
-app/src/debug/ Debug-only native editor probe and legacy preview (excluded from release)
+app/src/debug/ Debug-only native editor probe and recorded-speech capture (excluded from release)
 app/src/test/  Unit tests (real artifacts, no device)
 rust/obadh-jni/ JNI shim over obadh_engine's cabi feature
 native/obadh-voice/ JNI shim over sherpa-onnx's C API, for voice typing
-scripts/        Bootstrap, model sync, native build
+scripts/        Bootstrap, model fetch, native build, emulator suites and measurements
 docs/           The documents above
 ```
 

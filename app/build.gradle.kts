@@ -123,10 +123,10 @@ android {
     // The real-engine tests load the host build of the bridge (cargo build --release in
     // rust/obadh-jni) and read the fetched models; without them they are skipped.
     testOptions { unitTests.all { it.systemProperty("java.library.path", rootProject.file("rust/obadh-jni/target/release").path) } }
-    // The models are NOT stored uncompressed any more. The engine opens them by path, so the first
-    // launch copies them out of the APK to private storage regardless; letting the APK deflate them
-    // cuts the download by about 24 MB (the n-gram falls to ~36%, the autocorrect FST to ~50%) at the
-    // cost of one slower first launch. See docs/build-and-release.md.
+    // The models are deflated in the APK. The engine opens them by path, so the first launch
+    // copies them out of the APK to private storage regardless; deflating them cuts the download
+    // by about 13 MB (obadh-lm to 80%, bn.fst to 51%, translit.bin to 63%) at the cost of one
+    // slower first launch. See docs/build-and-release.md.
 }
 
 kotlin {

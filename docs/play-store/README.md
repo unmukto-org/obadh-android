@@ -234,13 +234,14 @@ inference until it runs on Android 16.
 The engine bump procedure is in [build-and-release.md](../build-and-release.md#engine-version-bumps).
 For Play specifically:
 
-- `rust/obadh-jni/Cargo.toml` pin, `scripts/sync-models.sh` loanword commit and
-  checksum, and the derived Bangla glide asset (`app/src/main/assets/ObadhGesture`,
-  checked by `scripts/check-bangla-gesture.py`) move together.
-- `scripts/test-native-keyboard.py` asserts C ABI **v3** and pins the three model
-  fingerprints to the iOS values; update them if the ABI or an artifact changes.
-- Bump `versionCode` (Play rejects a reused one, and installed apps only re-extract
-  models when it changes) and `versionName`.
+- The `rust/obadh-jni/Cargo.toml` pin (the models follow the crate's `models.lock`
+  through `scripts/fetch-models.py`) and the derived Bangla glide asset
+  (`app/src/main/assets/ObadhGesture`, checked by `scripts/check-bangla-gesture.py`)
+  move together.
+- `scripts/test-native-keyboard.py` and `EngineIntegrationTest` assert C ABI **4**
+  and pin the model set's fingerprint; update them if the ABI or a model changes.
+- Bump `versionCode` (Play rejects a reused one) and `versionName`. Installed apps
+  copy the models again after every install or update.
 - Rebuild the bundle and repeat the 16 KB checks above; `build-rust-android.sh` already
   passes the 16 KB linker flags.
 - If the engine starts sending anything off the device, the Data safety answers and

@@ -3,22 +3,29 @@
 Behavior is verified against the real thing where that is possible without a
 device, and the remainder is listed honestly in [KNOWN-ISSUES.md](../KNOWN-ISSUES.md).
 
-## Unit tests (51)
+## Unit tests
 
 ```bash
-./gradlew :app:testDebugUnitTest :keyboard:testDebugUnitTest
+(cd rust/obadh-jni && cargo build --release)   # the bridge for this machine; bootstrap.sh does this
+OBADH_REQUIRE_ENGINE=1 ./gradlew :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest
 ```
 
-They are plain JVM tests: no emulator, no device, no Robolectric.
+They are plain JVM tests: no emulator, no device, no Robolectric. 144 tests across the
+three modules. The real-engine tests load the host build of the bridge and the fetched
+models; without them they skip, and with `OBADH_REQUIRE_ENGINE=1` (CI) they fail instead.
 
 | Suite | Tests | Covers |
 |---|---|---|
-| `CoreLogicTest` | 13 | The `tq` / `qq` input rules and backspace units; stale autocorrect results being dropped; the auto-insert gate (unknown and completion channels never fire, protected words, the frequency floor, the 50× ratio on `manus`, the learned channel's 900 confidence floor and its 500 floor for the ratio rule); the ABI v3 detailed-record layout with its trailing confidence; in-place composition (append-only rendering, reshape, never deleting foreign text, the exact-deletion regression with a host whose key-event deletes land late); packed-record parsing; smart punctuation |
-| `EmojiStoresTest` | 8 | Against the **real artifacts**: curated words, misses and normalization, the three-emoji cap with no skin-tone variants, the catalog and English search, skin-tone grouping, Bangla search (exact, prefix, miss, fuzzy), recents eviction, variant preferences |
+| `CoreLogicTest` | 11 | The `qq` backspace unit; the auto-insert gate (unknown and completion channels never fire, protected words, the frequency floor, the 50× ratio on `manus`, the learned channel's 900 confidence floor and its 500 floor for the ratio rule, one- and two-letter words, the generator's order, a target the bar does not offer, exact loanwords with auto-insert off); the bar's layout; the word emoji tap (a word replaces, a phrase follows, after a commit at the caret); the learning event for every kind of commit; smart punctuation |
+| `EngineIntegrationTest` | 8 | On the **real engine**: every model part opens and the ranker binds; the model set's fingerprint and the iOS calibration cases at space; rank's learned order and gate section against `obadh_model_detailed`; next words with and without the personal store, and session sync; undo unlearning once and protecting the literal; the clear marker with the store's files (older snapshots import empty, newer ones are refused, unreadable files are kept apart); word and phrase emoji; the keys literal without a model |
+| `TypingCasesTest` | 3 | The engine's shared typing cases (vendored from obadh_engine v1.0.0 in `src/test/resources/typing-cases`) through Android's policies: 58 cases apply, the rest are skipped by named reason (other platforms' field options, smileys, keys Android handles natively); every literal and every recorded engine answer is checked against this build |
+| `EmojiStoresTest` | 5 | Against the **real panel artifacts**: the catalog and English search, skin-tone grouping, Bangla search (exact, prefix, miss, fuzzy), recents eviction, variant preferences |
+| `PackedRecordsTest` (`:engine`) | 7 | Decoding every packed record of C ABI 4, sentinels and truncation included |
+| `ObadhContextTest` (`:keyboard`) | 2 | The text before the cursor: the 512-character window never starts inside a word or a surrogate pair, and the open word is left out |
 | `KeyboardLayoutTest` | 17 | Family selection from smallest width; row structure per family; Tab and Caps Lock only where the family has them; the compact home row; the extended number row and pages that never resize; one backspace and one return per page; command-row structure; the unchanged phone layout; secondary glyphs; the number pad's digits and its lack of a language key; and the landscape rules |
 
-`EmojiStoresTest` needs the artifacts: run `./scripts/sync-models.sh` first. If
-they are absent it skips rather than fails.
+`EmojiStoresTest` needs the panel artifacts: run `python3 scripts/fetch-models.py`
+first. If they are absent it skips rather than fails.
 
 ## Actual native editor regressions
 
@@ -33,22 +40,25 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 python3 scripts/test-native-keyboard.py
 ```
 
-The suite keeps two fixture spellings (মানুস by tapping the literal, ভাল by undoing a
-correction) and removes exactly those through the debug `forget_spelling` command at
-its start and end, so it can be rerun on the same AVD. Its personal-prediction fixture
-still stays until Privacy → Delete learned words. Do not run automation on a personal
-device.
+The suite resets the keyboard's learning through the debug `reset_learning` command
+(the settings app's clear) before the checks that depend on it, so it can be rerun on
+the same AVD. It ends with one personal-prediction fixture learned. Do not run
+automation on a personal device.
 
-The 80 checks start with the installed engine itself: engine version, C ABI v3, the
-three model fingerprints pinned to the iOS values, and the iOS real-data correction
+The checks start with the installed engine itself: engine version, C ABI 4, every
+model part opened with the set's fingerprint pinned, and the iOS real-data correction
 cases through the probe (the learned channel corrects `valo`, `plz`, `jonno`, `bondu`,
 `banhla` and `manus`; it never overrides `amar`, `tumi`, `kemon`, `bangla`, `korchi`
-or `ami`; `TrYak`, `kSh`, `praNer`, `12` and `,` never reach it), then a personal
-snapshot saved on the pre-0.10 n-gram imports (below). In the editor they
-type the same words at space and check that backspace right after `valo ` restores
-ভাল, which is then kept. They also cover both languages, fast boundaries, correction policy, next-word
-prediction, personal OOV words in the actual strip, incognito/learning-off queries,
-shortcuts and pairs on/off, email/numeric fields, emoji selection,
+or `ami`; `TrYak`, `kSh`, `praNer`, `12` and `,` never reach it), then the personal
+store in a store of its own (below). In the editor they type the same words at space
+and check that backspace right after `valo ` restores ভাল, which is then kept. The
+host matrix checks the bar after an empty field (the neutral strip), a newline, a
+dari and a full stop. They also cover both languages, fast boundaries, correction
+policy, next-word prediction, personal OOV words in the actual strip and saved to
+the store, Delete learned words in the settings app clearing the keyboard, a clear
+marker raised while the keyboard was not running, incognito/learning-off queries,
+shortcuts and pairs on/off, email/numeric fields, a word emoji replacing its word, a
+phrase emoji following its phrase and an emoji after a commit going in at the caret,
 double-space punctuation, cursor edits, return actions and language switches.
 It also checks shared native controls, manual spelling protection, volume cursor
 handling and sensitive clipboard exclusions. Probe overrides leave canonical app
@@ -56,7 +66,7 @@ settings unchanged. Learning and clipboard tests create local fixtures; use a
 development emulator and clear those fixtures through the app's Privacy/Clipboard
 controls afterward. Debug tooling is entirely excluded from the release APK.
 
-Root JVM suites have 41 checks; six native combiner checks verify the seam,
+Eight native combiner checks (`:keyboard`) verify the seam,
 including Roman snapshots retained across boundary flushes. One palette test checks WCAG 4.5:1 label contrast for the system light/dark themes.
 Three catalog checks cover fixed reference RGB values, immutable theme IDs, 25 light/28 dark
 gradient counts, monotonic stops, numerical meshes and measured key opacity. Legacy canvas-layout
@@ -183,17 +193,43 @@ Automatic restores adaptive tablet geometry in both languages. It resizes the
 existing QA AVD, restores its viewport afterward and leaves Automatic selected.
 Reselect Automatic before the parity matrix to clear deliberate toolbar overrides.
 
-The debug `personalization_probe` command creates isolated C ABI handles, trains a
-synthetic OOV word and checks learned predictions, model-only incognito results,
-editor-context mismatch, learning-context reset, snapshot preservation and deletion. It frees its handles
-and does not change the user's personal dictionary.
+The debug `personalization_probe` command opens a personal store of its own on the
+keyboard's model, teaches it a synthetic OOV word after আমার and checks that a session
+with the store offers it and one without does not, that a clear at a marker forgets it,
+that an older snapshot imports empty against the marker, and that export and import
+round-trip. It frees its handles and does not change the user's store.
 
-The `legacy_snapshot_probe` command, run by the emulator suite, imports
-`app/src/debug/assets/personal-autosuggest-pre-0.10.bin` into an isolated handle. That
-snapshot was exported through the engine 0.10.0 C ABI on the pre-0.10 n-gram (fingerprint
-12903309268127864731) after learning সমুদ্রে, আছো and ঝুমঝুমি after আমি গেলাম. The
-check passes when all three surface after আমি গেলাম, the re-export carries the new
-fingerprint and still imports, and a foreign fingerprint is rejected.
+## Engine latency
+
+```sh
+python3 scripts/measure-engine-latency.py [--rounds 3] [--cold 5]
+```
+
+The keyboard times its own typing path when `log.tag.ObadhTimings` is `D`, in any
+build; the script turns that on, types Bangla prose, moves the cursor ten times,
+restarts the keyboard for cold opens and reads the keyboard process's memory. A debug
+build is driven through the probe at 10 keys per second. A release build is driven by
+taps on its soft keys in the media recipient, about 3 keys per second so that each
+`input` process starts while the keyboard is idle; record the key positions first with
+`scripts/test-release-keyboard.py --record-geometry` on the debug build.
+
+Measured 2026-12-11 on the `obadh-engine1-api35` emulator (Android 15, arm64, 4
+cores, on an Apple M3 Max), in milliseconds:
+
+| Event | Budget (p99) | Release p50 / p95 / p99 | Debug p50 / p95 / p99 |
+|---|---|---|---|
+| Letter: the bar for the open word | 8 | 3.45 / 8.94 / 15.36 | 4.66 / 11.75 / 15.26 |
+| Space: next words | 16 | 5.36 / 7.96 / 11.29 | 5.77 / 11.39 / 14.27 |
+| Space: one learning event | with next words | 0.04 / 0.17 / 1.43 | 0.05 / 0.16 / 0.35 |
+| Sync after a cursor move | 100 | 0.09 / 2.85 / 4.82 | 1.27 / 7.36 / 7.36 |
+| Cold open of the model | 150 | 107 (max 114) | 81 to 83 |
+| Store write, on the worker | none | 3.10 / 11.75 / 34.12 | 2.28 / 6.11 / 8.44 |
+
+The letter p99 is over budget, and the cost is the engine's: `obadh_session_rank`
+grows with the length of the keys, about 1.1 ms per key on the M3 Max host itself
+(`bhalobashi` 11.3 ms, `bangladeshe` 11.5 ms, with or without context), so a phone
+pays more. The keyboard calls rank once per keystroke and keeps the last 32 answers.
+After the typing, the release keyboard process holds 92 to 94 MB (PSS, two runs).
 
 ## What is not covered
 
@@ -202,7 +238,6 @@ fingerprint and still imports, and a foreign fingerprint is rejected.
   this is not a claim of physical tablet certification.
 - Handler timings describe the emulator, not a hardware touch-to-photon guarantee.
 - Legacy preview tests describe the previous canvas layout and are reference coverage.
-- Engine model fingerprints are pinned by the emulator suite, not yet in CI.
 
 ## Native release packaging
 

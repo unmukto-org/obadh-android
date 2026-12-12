@@ -14,18 +14,19 @@ Obadh Engine retains its MIT license. Source notices remain intact.
 | --- | --- |
 | Native editor transactions, composing regions, selection, gestures, toolbar and layouts | `:keyboard`, the pinned Android foundation |
 | English spelling, correction and learning | Native US dictionary and personalization |
-| Bangla transliteration | `ObadhCombiner` → shared JNI → Obadh Engine C ABI 3 |
-| Bangla corrections, loanwords, prediction and personal learning | `NativeObadhFeatures` → shared C ABI bridge |
-| Correction acceptance policy | Existing `KeyboardComposer` and `AutoInsertGate` |
-| Bilingual emoji search, inline candidates and per-emoji variants | Obadh artifacts through the extension seam; native panel and recents |
+| Bangla transliteration | `ObadhCombiner` → shared JNI → Obadh Engine C ABI 4 (`obadh_transliterate_keys`) |
+| Bangla corrections, loanwords, ranking, next words, word emoji and personal learning | `NativeObadhFeatures` → shared C ABI bridge (`ObadhModel`, `ObadhSession`, `ObadhPersonal`) |
+| Correction acceptance, the bar's layout, emoji taps and learning events | `AutoInsertGate` and `ObadhPolicies.kt` (`ObadhBar`, `WordEmojiPolicy`, `LearningPolicy`) |
+| Bilingual emoji search, inline candidates and per-emoji variants | Engine word emoji and the panel's artifacts through the extension seam; native panel and recents |
 | Shortcuts, pairs, field handling, return actions and shared settings | One root configuration snapshot and native `InputLogic` transactions |
 | Product settings, onboarding and data deletion | Root Material application |
 
 `ObadhExtension` is the narrow interface between the native host and the root
 runtime. Checked patches call it at the combiner, suggestion, commit, emoji and
 editor boundaries. The root service subclasses the native service and adds only
-configuration, migration and optional volume-key cursor handling. The previous
-service and canvas UI are unregistered legacy references, removed by release R8.
+configuration, migration and optional volume-key cursor handling. The canvas
+views of an earlier keyboard remain as unregistered references, removed by
+release R8.
 
 Both languages use the same editor transactions for shortcuts and paired symbols.
 Email/URL fields use literal English when smart fields are enabled; passwords and
@@ -46,32 +47,34 @@ suggestions. Bangla does not maintain a duplicate native learning dictionary.
 ## C ABI and performance
 
 The JNI boundary marshals UTF-8 buffers, packed records and opaque handles; it
-introduces no alternate Rust API. The bridge checks ABI compatibility. A bounded
-1024-byte scratch buffer retries on overflow. Each handle has its own lock: a fast
-transliteration handle cannot queue behind FST traversal on another handle.
+introduces no alternate Rust API. The bridge checks the ABI version. An 8 KB
+scratch buffer retries at the size the engine asks for. The model handle is
+immutable and needs no lock, so the literal and the model's own lookups never queue
+behind a session; a session and the personal store it borrows share one lock.
 
 The combiner caches its rendering and retains its Roman snapshot across boundary
-flushes. Model installation and initialization happen once on a worker; typing is
-available before they complete. Native suggestion workers use immutable composer
-snapshots, coalesced requests and generation checks. A bounded 128-entry correction
-cache avoids repeating FST queries for the same Roman word. Boundary correction
-uses the latest query on the existing worker so fast typing cannot commit a stale
-loanword result. Cursor reads for pairs happen only on relevant symbol/delete
-keys. Personal snapshots are coalesced and written with `AtomicFile`; emoji search
-runs away from the UI thread and rejects stale results.
+flushes. Model installation and opening happen once on a worker; typing is
+available before they complete, since the literal needs no model. Native suggestion
+workers use immutable composer snapshots, coalesced requests and generation checks.
 
-Bangla next-word queries use the personalized session C ABI only when its bounded
-committed context matches the actual editor context. Otherwise they use the
-model-only explicit-context C ABI. Incognito and disabled learning always use
-model-only queries, without swapping snapshots or allocating a second model.
-Learning completion requests a fresh generation-checked suggestion update. The
-native commit hook passes its existing pre-commit n-gram context; cursor changes,
-sentence boundaries and language changes discard stale session context before
-learning. Existing editor words are never replayed into the personal model.
+Every suggestion snapshot carries the committed text before the open word
+(`ObadhContext`: up to 512 characters from `getTextBeforeCursor`, never starting
+inside a word). The engine answers for that text: the session resynchronizes itself
+on every call and keeps what it can of its cached context. Cursor moves and new
+fields also report the text through `ObadhExtension.textBeforeCursorChanged`, and
+the worker resynchronizes the session ahead of the next key, coalescing a burst of
+moves into one. A 32-entry cache of rank answers, keyed by context and keys, lets
+the commit-time query reuse the answer the bar was built from, so fast typing
+cannot commit a stale loanword or correction. The commit hook passes the commit
+type and the text before the committed word, and learning runs on the worker. With
+learning off or in incognito, next words come from a session without the store.
+Existing editor words are never replayed into the personal store. Cursor reads for
+pairs happen only on relevant symbol/delete keys. Store writes are coalesced and
+atomic; emoji search runs away from the UI thread and rejects stale results.
 
-Emulator handler timings are diagnostic, not physical-device latency guarantees.
-Most ordinary letter events measured below 1 ms; cold queries, model startup,
-editor IPC and device scheduling can take longer. No zero-latency claim is made.
+Emulator timings are diagnostic, not physical-device latency guarantees; the
+measurements against the budgets are in [testing.md](testing.md#engine-latency).
+No zero-latency claim is made.
 
 ## Shared settings and storage
 
@@ -88,8 +91,9 @@ Roman Bangla regardless of the preferred starting keyboard.
 
 A one-time migration preserves old clipboard pins and emoji recents. Privacy
 commands clear data in its owning keyboard process and acknowledge completion
-before the Material UI shows success. Learned-data deletion clears Bangla personal
-snapshots/protected words and native English histories/caches. Clipboard deletion
+before the Material UI shows success. Learned-data deletion raises the Bangla clear
+marker first, then clears the personal store (its protection with it) and native
+English histories/caches; see [autocorrect](autocorrect.md#next-word-suggestions-and-personal-learning). Clipboard deletion
 removes pins, database rows and stored files. Password, incognito and sensitive
 clipboard data are excluded from collection.
 
@@ -136,7 +140,7 @@ verified for bundling. The ARM64 file is 1,112,352 bytes. Typing and learning st
 on-device; network permission serves this explicit optional download.
 
 Bangla reuses this decoder through an app-owned phonetic dictionary derived from
-Obadh's existing FST and verified through its C ABI. The checked factory seam
+Obadh's `bn.fst` and verified through its C ABI. The checked factory seam
 leaves upstream English unchanged. See [Bangla glide](bangla-glide.md) for model
 provenance, regeneration, editor integration, device limitations and validation.
 
@@ -148,7 +152,7 @@ language dictionaries, Git history or second upstream build tree are needed.
 ```sh
 source scripts/dev-env.sh
 python3 scripts/prepare-heliboard.py
-./gradlew :app:assembleDebug :app:testDebugUnitTest :keyboard:testDebugUnitTest
+./gradlew :app:assembleDebug :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 python3 scripts/test-native-keyboard.py
 ./gradlew :app:assembleRelease -PdebugSign
@@ -175,10 +179,13 @@ avoid editing generated source or replacing English dictionary logic.
 
 The debug-only probe drives a real framework EditText and the actual IME, including
 1 ms event scheduling for fast-boundary races. `scripts/test-native-keyboard.py`
-checks both languages, composition/deletion, loanwords, default-on correction and its backspace undo,
-prediction, shortcut/pair switches, literal fields, emoji selection/search,
+checks both languages, the engine version, ABI and model fingerprint, the personal
+store, composition/deletion, loanwords, default-on correction and its backspace undo,
+prediction after a newline, a dari and a full stop, shortcut/pair switches, literal
+fields, word and phrase emoji taps, emoji search,
 double-space punctuation, cursor edits, return actions and language changes.
-Unit coverage includes six combiner checks and the real Obadh artifacts. Swipe
+Unit coverage includes the combiner, `ObadhContext`, the policies, the real engine
+and the engine's shared typing cases. Swipe
 verification tests cover corruption, size bounds, cancellation and partial cleanup.
 Manual emulator checks cover download waiting/cancellation/retry, process death,
 release activation and real English/Bangla glide gestures. Physical-device and diverse

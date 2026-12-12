@@ -1,23 +1,30 @@
 # Autocorrect, auto-insert, and learning
 
-The active native suggestion adapter reuses this policy through `NativeObadhFeatures`. Its typed slot is first, automatic correction is centered, and literal spellings remain explicitly selectable. See [the native integration guide](heliboard-integration.md) for current ownership and validation.
+The native suggestion adapter applies this policy through `NativeObadhFeatures`. Its typed slot is first, automatic correction is centered, and literal spellings remain explicitly selectable. See [the native integration guide](heliboard-integration.md) for current ownership and validation.
 
 The [engine](https://github.com/nsssayom/obadh_engine) supplies *signals*; this
 client owns *policy*. That split is deliberate and shared with iOS: a
 data-dependent policy the engine's CI cannot test (it runs without the data
 artifacts) should not live in the engine. The engine ships provenance
-(`suggest_detailed`: per-candidate channel, costs, frequency, plus
-`word_frequency` as the baseline signal) and states plainly that whether to
-silently apply a correction "is a client decision." The full rationale is in
+(`obadh_model_detailed` and the gate section of `obadh_session_rank`: per-candidate
+channel, costs, frequency and confidence, plus `obadh_model_frequency` as the
+baseline signal) and states plainly that whether to silently apply a correction
+"is a client decision." The full rationale is in
 [obadh-ios/docs/autocorrect.md](../../obadh-ios/docs/autocorrect.md); this
 document records what the Android port does and where it differs.
 
 ## The suggestion flow
 
-The inline composition remains the deterministic transliteration. One background
-`detailedCorrections` query on the worker executor supplies both ribbon
-candidates and their provenance; stale generations are discarded when the result
-returns to the main thread.
+The inline composition is the deterministic transliteration of the keys
+(`obadh_transliterate_keys`). One background `obadh_session_rank` query on the
+worker, for the committed text before the open word and the keys, supplies both
+lists the bar needs: the candidates in the learned order (obadh-lm and the ranker
+reorder the generator's candidates for this context), and the generator's own list
+with its provenance (the gate section). The bar shows the typed literal first, then
+the learned order, six words in all; the correction space would commit sits beside
+the literal, in the center. Stale generations are discarded when the result returns
+to the main thread. The last 32 answers are cached by context and keys, so the
+commit-time query below usually costs nothing.
 
 **Exact English loanwords are the exception to literal-first behavior.** The
 engine matches them case-insensitively (source 9, Roman repair cost 0). The
@@ -27,24 +34,28 @@ tappable second entry. Exact matches bypass typo costs, frequency thresholds and
 learned-spelling protection; explicitly tapping the literal still commits that
 spelling. Fuzzy loanwords never receive this exception.
 
-Other input retains literal-first ordering, quoting non-dictionary literals.
-Keeping a spelling (tapping the quoted literal) protects it from ordinary
-auto-insertion. If a delimiter arrives before the background result, the
-composer resolves the token once at commit so loanword acceptance does not
-depend on typing speed.
+Other input keeps literal-first ordering, quoting non-dictionary literals.
+Keeping a spelling (tapping the quoted literal) teaches the personal store an
+explicit keep, and the engine then protects it from ordinary auto-insertion. If a
+delimiter arrives before the background result, the composer runs the same query
+once at commit, synchronously, so neither loanword acceptance nor the gate depends
+on typing speed. (iOS commits the literal there unless the word is an exact
+loanword. Android runs the full gate, which costs one rank call when the cache
+misses; rank's cost is in [testing.md](testing.md#engine-latency).)
 
 ## The auto-insert gate
 
 Ordinary correction is on by default (Settings › Correction › Bangla
 Auto-correction); a stored choice is kept. After the exact-loanword policy above,
 when enabled, space commits the top correction instead of the literal only when
-the gate passes (`AutoInsertGate`).
+the gate passes (`AutoInsertGate`). The gate reads the generator's own order, never
+the learned order the bar shows, so ranking can change what the bar offers but not
+what space commits; the chosen correction must still be one of the six offered.
 
-**The learned channel (source 12).** Engine 0.10 (C ABI v3) adds a learned
-roman-to-Bangla model, `translit.bin` (3.6 MB), loaded after the autocorrect
-handle opens; a missing file leaves the rule-based channels only. Its candidates
-rank first and carry a calibrated confidence in thousandths (each detailed record
-gains a trailing `u16`, 0xFFFF = none). A source 12 candidate fires at confidence
+**The learned channel (source 12).** The learned roman-to-Bangla model
+(`translit.bin`, 3.6 MB) is one part of the model set; without it the rule-based
+channels answer alone. Its candidates rank first in the generator's order and carry
+a calibrated confidence in thousandths (0xFFFF = none). A source 12 candidate fires at confidence
 **900** or more, regardless of edit cost. Between **500** and 900 it fires only
 through the rare-baseline ratio rule below (hurdles 3 and 4), which keeps
 `bondu`→বন্ধু (891) firing. On the engine's open benchmark 900 fixes 37 to 42% of
@@ -68,39 +79,60 @@ Every other channel passes only when **every** hurdle passes:
    word that the correction out-frequencies **50×**. The ratio is what fixes
    `manus`→মানুষ and `bondu`→বন্ধু, whose typed forms are themselves lexicon
    entries.
-5. **Not user-protected** (a previously kept spelling). This applies to source 12
-   too.
+5. **Not protected** by the personal store (`obadh_personal_is_protected`: a
+   spelling kept explicitly, or one restored by undo), neither the typed literal
+   nor the correction. This applies to source 12 too.
 
 **Undo with backspace.** Backspace right after a commit that changed the typed
 word (a correction or an exact loanword) puts back what was typed, as native
 keyboards do. This reuses the foundation's revert-autocorrect path
 (`InputLogic.revertCommit`, a phantom space remains); the checked seam then calls
-`ObadhExtension.reverted`, which keeps the restored Bangla spelling from ordinary
-auto-insert from then on, unless learning is off or incognito. Exact loanwords
-still bypass protection, as above.
+`ObadhExtension.reverted`. The personal store unlearns the substitution once, by the
+receipt its learning returned, and learns the restored literal as an undo, which
+keeps that spelling from ordinary auto-insert from then on, unless learning is off
+or incognito. Exact loanwords still bypass protection, as above.
 
 The constants are identical to iOS and are calibrated against the real
 artifacts. `AutoInsertGate` is unit-tested for the structural rules (unknown and
 completion channels never fire, protected words never fire, the frequency floor,
-the 50× ratio on the `manus` case, the v3 record layout and the source 12
-confidence rule). The emulator suite (`scripts/test-native-keyboard.py`) pins the
-three model fingerprints to the iOS values and runs the iOS real-data cases
-against the installed engine: `valo`, `plz`, `jonno`, `bondu`, `banhla` and `manus`
+the 50× ratio on the `manus` case and the source 12 confidence rule), and on the
+real engine for the gate section matching `obadh_model_detailed`. The emulator
+suite (`scripts/test-native-keyboard.py`) pins the model set's fingerprint and runs
+the iOS real-data cases against the installed engine: `valo`, `plz`, `jonno`, `bondu`, `banhla` and `manus`
 are corrected by source 12; `amar`, `tumi`, `kemon`, `bangla`, `korchi` and `ami`
 are never overridden; deliberate spellings never reach source 12. CI does not run
 them yet; see [KNOWN-ISSUES.md](../KNOWN-ISSUES.md#ki-005).
 
 ## Next-word suggestions and personal learning
 
-After a word commits, the ribbon offers next-word candidates from the bundled
-n-gram model merged with a personal overlay of learned words. Learning is
-engine-side and bounded. The client persists the exported snapshot in
-`filesDir/personal-autosuggest.bin` and the engine validates its fingerprint on
-import, so a snapshot from an unrelated artifact is dropped, never merged. Engine
-0.10's V4 n-gram (32.6 MB, fingerprint 10748285845343771082) extends the previous
-vocabulary and lists it as a legacy prefix, so snapshots saved before the update
-still import and the next export carries the new fingerprint. Kept spellings are stored by `LearnedWordStore` (bounded, local).
+After a word commits, or when the cursor moves clear of a word, the bar offers up
+to six next words from `obadh_session_suggest` for the committed text before the
+cursor: obadh-lm's predictions, with words the personal store has seen in that
+context first. With learning off or in incognito, a session without the store
+answers. A field that opens with the cursor clear of a word shows the foundation's
+neutral strip (toolbar or clipboard suggestion) until typing or a cursor move.
 
-The settings screen's **Privacy › Clear Learned Words** removes the snapshot and
-the kept words. A running keyboard process may still hold the in-memory overlay
-until it restarts; the iOS app behaves the same way.
+Each Bangla commit teaches the store one event, with the text before the word:
+
+| Commit | Event |
+|---|---|
+| Space or punctuation keeps the typed literal | typed (0) |
+| Space or punctuation commits the gate's correction or an exact loanword | auto kept (1) |
+| A glide word | auto kept (1) |
+| A tapped candidate other than the literal, or a tapped next word | tapped (2) |
+| A tapped quoted literal | explicit keep (3) |
+| Backspace undoes a substitution | unlearn the substitution's receipt, then undo (4) on the literal |
+
+A word reopened by the cursor learns only when a tap changes it; a mid-word
+fragment edit and non-Bangla text never learn. The store is written at most once a
+second (a write is scheduled one second after the first learning event that finds
+none pending), atomically to `filesDir/obadh-personal.bin` in the engine's export
+format. Learning saved by earlier versions in other formats
+is deleted once on the first start.
+
+Settings › Privacy › **Delete learned words** raises a marker
+(`filesDir/obadh-personal.clear`, a generation number) before it asks the keyboard
+process to clear. The keyboard clears the store at the marker's generation and
+deletes the file; it checks the marker before every write, and an earlier snapshot
+imports as an empty store at that generation, so learning that was cleared never
+comes back, even when the keyboard was not running at the time.

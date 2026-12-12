@@ -28,7 +28,9 @@ word boundaries, including across language changes.
 
 Tap transliteration, correction, personal learning, prediction and field policy
 remain in Obadh's engine C ABI. The adapter returns no tap candidates.
-Gesture commits use the existing editor and learning path. The main model is
+Gesture commits use the existing editor and learning path: the decoder's top word
+commits, and the personal store learns it as an automatic choice. The engine does
+not reorder glide candidates; that waits for a measurement showing it helps. The main model is
 read-only; incognito does not create another personal dictionary. Password,
 numeric and phone fields stay literal. Smart email/URL fields suppress Bangla
 gesture conversion under the same setting as tap typing. Disabling Swipe typing
@@ -48,7 +50,7 @@ durations and thread names, without words; release builds omit them.
 source scripts/dev-env.sh
 cd rust/obadh-jni
 cargo run --release --locked --features gesture-tools --bin gesture-lexicon -- \
-  ../../app/src/main/assets/ObadhModels/autocorrect/bn.fst ../../build/bangla-gesture.tsv
+  ../../app/src/main/assets/ObadhModels/engine/bn.fst ../../build/bangla-gesture.tsv
 cd ../..
 python3 scripts/encode-bangla-gesture.py build/bangla-gesture.tsv
 python3 scripts/check-bangla-gesture.py
@@ -56,7 +58,8 @@ python3 scripts/check-bangla-gesture.py
 
 The optional host-only Rust tool reads the same Bangla FST already used by Obadh.
 It derives inverse phonetic spellings and accepts a spelling only when the public
-`obadh_transliterate` C ABI reproduces the exact word. Common `bh`/`v`, `ph`/`f`
+`obadh_transliterate_keys` C ABI, the call the keyboard previews keys with,
+reproduces the exact word. Common `bh`/`v`, `ph`/`f`
 and `y`/`z` alternatives undergo that same check. Case folding describes gesture
 geometry; original verified Bengali targets resolve phonetic case ambiguities by
 word frequency. This tool is excluded from default Android Rust builds and changes
@@ -92,6 +95,10 @@ download/restart. A corrupt derived cache was repaired on cold startup with a
 matching SHA-256; the fixture reselects Obadh because Android chooses a fallback
 IME when its selected service is deliberately force-stopped.
 
+2026-12-11, obadh_engine 1.0.0 (C ABI 4): `bn.fst` is unchanged and the
+regenerated dictionary is identical byte for byte; the metadata records the engine
+and ABI.
+
 2026-10-09: all word/boundary/field/layout cases passed on the existing Android 15
 ARM64 AVD. Across 26 debug decode-and-mapping samples, median was 770 µs, p95
 1,138 µs and maximum 1,204 µs, all on `InputLogicHandler`. These are decoder
@@ -115,11 +122,12 @@ adb -s emulator-5554 install -r app/build/outputs/apk/release/app-release.apk
 ANDROID_SERIAL=emulator-5554 python3 scripts/test-release-keyboard.py
 ```
 
-The smoke path uses actual language-picker/toolbar/key touches and a separate
+The smoke path uses actual globe-key/toolbar/key touches and a separate
 recipient UID/task. It verifies continuous Bangla/English word glide plus GIF and
 WebP sticker decoding, read-only seekable delivery and return to the same editor
 without changing the text. No messages are sent. It requires the existing opted-in
 swipe decoder and a privately configured KLIPY testing build; no API key is committed.
+Without that build the run stops at the sticker share, after the Bangla glide check.
 
 The optimized 0.2.3 APK built from `d558f7a` passed this smoke test on 2026-10-09:
 continuous Bangla phrase glide, unchanged English glide, animated WebP sticker and

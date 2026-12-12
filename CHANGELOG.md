@@ -6,6 +6,33 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 
 ## v0.3.0 (unreleased)
 
+- Engine 1.0.0 through C ABI 4 (2026-12-11). obadh-lm, the engine's 31 MB word
+  model, reads the text before the cursor (up to 512 characters) and ranks the
+  Bangla candidates; the bar shows that order after what you typed. Space still
+  applies a correction only through the calibrated gate, which reads the
+  generator's own order with the same thresholds. Next words come from obadh-lm
+  and your own typing in that context. The 32.6 MB n-gram next-word model and the
+  inline emoji file are gone; obadh-lm ships in the APK in their place.
+- Bangla word emoji come from the engine and match phrases as well as words.
+  Tapping a phrase's emoji keeps the phrase and adds the emoji after it
+  (শুভ জন্মদিন + 🎂 gives "শুভ জন্মদিন 🎂"); a word's emoji replaces the word, as
+  before.
+- Personal learning is the engine's personal store, one file the keyboard writes
+  at most once a second. Each commit teaches it what happened (typed, corrected,
+  tapped, kept, undone), and backspace after a correction removes exactly what that
+  correction taught. Delete learned words raises a marker first, so learning that
+  was deleted never comes back, even if the keyboard was not running.
+- **Learning saved by earlier versions is deleted once**, on the first start: its
+  formats cannot be read by engine 1.0. That includes next-word learning and
+  spellings kept by tapping them.
+- The models come from the engine's `models.lock`, downloaded from Hugging Face at
+  fixed commits and checked by SHA-256 at build time, instead of from obadh-ios.
+- The optimized APK grows by 7.7 MB: obadh-lm is about the n-gram's size raw but
+  deflates less (24.9 MB in the APK against 17.6 MB). Models stored on the device
+  shrink by 1.4 MB. While typing, the keyboard process holds about 17 MB more
+  memory (92 to 94 MB against 76 MB on the Android 15 emulator).
+- The unregistered keyboard service and its composer were removed.
+
 - Voice typing in Bangla, recognized on the phone. The microphone key used to hand
   over to the device's voice input method (Google, audio sent to a server, nothing on
   a phone without it). The keyboard now records and recognizes by itself with
