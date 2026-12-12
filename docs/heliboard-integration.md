@@ -14,7 +14,7 @@ Obadh Engine retains its MIT license. Source notices remain intact.
 | --- | --- |
 | Native editor transactions, composing regions, selection, gestures, toolbar and layouts | `:keyboard`, the pinned Android foundation |
 | English spelling, correction and learning | Native US dictionary and personalization |
-| Bangla transliteration | `ObadhCombiner` → shared JNI → Obadh Engine C ABI 4 (`obadh_transliterate_keys`) |
+| Bangla transliteration | `ObadhCombiner` → shared JNI → Obadh Engine C ABI 4 (`obadh_transliterate_keys`; `obadh_transliterate` past the key bound) |
 | Bangla corrections, loanwords, ranking, next words, word emoji and personal learning | `NativeObadhFeatures` → shared C ABI bridge (`ObadhModel`, `ObadhSession`, `ObadhPersonal`) |
 | Correction acceptance, the bar's layout, emoji taps and learning events | `AutoInsertGate` and `ObadhPolicies.kt` (`ObadhBar`, `WordEmojiPolicy`, `LearningPolicy`) |
 | Bilingual emoji search, inline candidates and per-emoji variants | Engine word emoji and the panel's artifacts through the extension seam; native panel and recents |

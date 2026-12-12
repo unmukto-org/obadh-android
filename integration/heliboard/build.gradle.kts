@@ -39,7 +39,12 @@ android {
         java.srcDir("tests")
         kotlin.srcDir("tests")
     }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+        // The combiner's real-engine test loads the host build of the bridge (cargo build --release in
+        // rust/obadh-jni); without it the test is skipped.
+        unitTests.all { it.systemProperty("java.library.path", rootProject.file("rust/obadh-jni/target/release").path) }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -90,6 +90,30 @@ pub extern "system" fn Java_org_unmukto_obadh_engine_ObadhNative_transliterateKe
     out(&env, bytes)
 }
 
+/// The deterministic engine, for keys past the preedit bound that `transliterateKeys` refuses.
+/// One per process: the Kotlin side never frees it.
+#[no_mangle]
+pub extern "system" fn Java_org_unmukto_obadh_engine_ObadhNative_engineNew(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jlong {
+    cabi::obadh_engine_new() as jlong
+}
+
+#[no_mangle]
+pub extern "system" fn Java_org_unmukto_obadh_engine_ObadhNative_transliterate(
+    env: JNIEnv,
+    _class: JClass,
+    engine: jlong,
+    roman: JByteArray,
+) -> jbyteArray {
+    let roman = input(&env, &roman);
+    let bytes = read_bytes(|o, c| unsafe {
+        cabi::obadh_transliterate(engine as *const _, roman.as_ptr(), roman.len(), o, c)
+    });
+    out(&env, bytes)
+}
+
 // ------------------------------------------------------------------- model
 
 /// `result` receives `[status, parts]`.

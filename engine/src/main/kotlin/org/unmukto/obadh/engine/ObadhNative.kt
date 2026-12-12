@@ -15,6 +15,8 @@ internal object ObadhNative {
     external fun engineVersion(): ByteArray
 
     external fun transliterateKeys(keys: ByteArray): ByteArray
+    external fun engineNew(): Long
+    external fun transliterate(engine: Long, roman: ByteArray): ByteArray
 
     /** [result] receives `[status, parts]`. */
     external fun modelOpen(directory: ByteArray, result: IntArray): Long

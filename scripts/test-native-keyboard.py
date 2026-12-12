@@ -298,6 +298,23 @@ def run():
     command('key', code=-7)
     expect('', 'delete final Roman input')
 
+    # Past the engine's key bound (64 letters) a word keeps its literal and commits at space.
+    for letters in (65, 100, 300):
+        start()
+        type_text('ha' * (letters // 2) + 'h' * (letters % 2))
+        literal = 'হা' * (letters // 2) + 'হ' * (letters % 2)
+        expect(literal, f'{letters}-letter word keeps its preview')
+        type_text(' ')
+        expect(literal + ' ', f'{letters}-letter word commits at space')
+    start()
+    type_text('ha' * 33)
+    for _ in range(3):
+        command('key', code=-7)
+    expect('হা' * 31 + 'হ', 'backspace back under the bound')
+    assert inspect()['words'][:1] == ['হা' * 31 + 'হ'], 'the bar shows the shorter word'
+    type_text(' ')
+    expect('হা' * 31 + 'হ ', 'the shorter word commits at space')
+
     start()
     type_text('bhalObasa')
     screen()
