@@ -10,7 +10,7 @@ device, and the remainder is listed honestly in [KNOWN-ISSUES.md](../KNOWN-ISSUE
 OBADH_REQUIRE_ENGINE=1 ./gradlew :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest
 ```
 
-They are plain JVM tests: no emulator, no device, no Robolectric. 136 tests across the
+They are plain JVM tests: no emulator, no device, no Robolectric. 137 tests across the
 three modules. The real-engine tests load the host build of the bridge and the fetched
 models; without them they skip, and with `OBADH_REQUIRE_ENGINE=1` (CI) they fail instead.
 
@@ -23,6 +23,7 @@ models; without them they skip, and with `OBADH_REQUIRE_ENGINE=1` (CI) they fail
 | `EmojiStoresTest` | 5 | Against the **real panel artifacts**: the catalog and English search, skin-tone grouping, Bangla search (exact, prefix, miss, fuzzy), recents eviction, variant preferences |
 | `ObadhKeysTest` (`:engine`) | 3 | On the host bridge: the engine's key bound, the same literal from the keys call and the unbounded transliterator, and words of 65, 100 and 300 letters keeping their text |
 | `PackedRecordsTest` (`:engine`) | 7 | Decoding every packed record of C ABI 4, sentinels and truncation included |
+| `DebugParityTest` (`:keyboard`) | 1 | The debug build waits for a commit's suggestions as long as release (200 ms) |
 | `ObadhContextTest` (`:keyboard`) | 2 | The text before the cursor: the 512-character window never starts inside a word or a surrogate pair, and the open word is left out |
 
 `EmojiStoresTest` needs the panel artifacts: run `python3 scripts/fetch-models.py`
