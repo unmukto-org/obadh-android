@@ -59,14 +59,25 @@ object NativeObadhFeatures : ObadhExtension {
     private data class Commit(val before: String, val typed: String, val chosen: String, val receipt: Long)
     private var lastCommit: Commit? = null
 
-    /** What the debug tooling reads: open timing and the last typing-path timings. */
+    /**
+     * How the model opened, for the debug probe, and the typing path's durations for
+     * scripts/measure-engine-latency.py: `adb shell setprop log.tag.ObadhTimings D` logs each one
+     * in microseconds, in any build; off, the cost is one property read per field.
+     */
     object Timings {
+        const val TAG = "ObadhTimings"
         @Volatile var openMillis = -1L
         @Volatile var parts = ModelParts(0)
-        @Volatile var openStatus = -1
-        @Volatile var lastSuggestMicros = -1L
-        @Volatile var lastCommitMicros = -1L
-        @Volatile var lastSyncMicros = -1L
+        @Volatile private var logging = false
+
+        fun refresh() { logging = android.util.Log.isLoggable(TAG, android.util.Log.DEBUG) }
+
+        /** [what] took since [startedNanos] (SystemClock.elapsedRealtimeNanos). */
+        fun record(what: String, startedNanos: Long) = value(what, (SystemClock.elapsedRealtimeNanos() - startedNanos) / 1000)
+
+        fun value(what: String, micros: Long) {
+            if (logging) android.util.Log.d(TAG, "$what $micros")
+        }
     }
 
     private var imeReference = java.lang.ref.WeakReference<ObadhInputMethodService>(null)
@@ -131,15 +142,16 @@ object NativeObadhFeatures : ObadhExtension {
                 session = ObadhSession(opened.model, personal)
                 model = opened.model
                 Timings.parts = opened.model.parts
-                Timings.openStatus = ObadhStatus.OK
                 if (!opened.model.parts.complete) android.util.Log.w("ObadhModels", "Model opened without every part: ${opened.model.parts}")
             }
             is ObadhModel.Opened.Failed -> {
-                Timings.openStatus = opened.status
                 android.util.Log.e("ObadhModels", "Model unavailable (status ${opened.status}); deterministic typing remains")
             }
         }
         Timings.openMillis = SystemClock.elapsedRealtime() - started
+        Timings.refresh()
+        Timings.value("open", Timings.openMillis * 1000)
+        ModelInstaller.lastInstallMillis?.let { Timings.value("install", it * 1000) }
     }
 
     /** Read the stored snapshot against the clear marker. Learning saved in earlier formats is deleted once. */
@@ -179,12 +191,14 @@ object NativeObadhFeatures : ObadhExtension {
     /** Worker only. A clear asked for since the last save wins over the save. */
     private fun save() {
         if (!canSave || !personalLoaded) return
+        val started = SystemClock.elapsedRealtimeNanos()
         val marker = files.readMarker()
         if (marker > personal.generation) {
             applyClear(marker)
             return
         }
         runCatching { files.write(personal.export()) }
+            .onSuccess { Timings.record("save", started) }
             .onFailure { android.util.Log.e("ObadhLearning", "Could not save learning", it) }
     }
 
@@ -247,7 +261,10 @@ object NativeObadhFeatures : ObadhExtension {
     override fun voiceCursorMoved() = org.unmukto.obadh.voice.VoiceTyping.editorTouched()
 
     override fun inputViewStarted() { activeIme?.let(org.unmukto.obadh.media.MediaController::returned) }
-    override fun startInput() { worker.execute { lastCommit = null } }
+    override fun startInput() {
+        Timings.refresh()
+        worker.execute { lastCommit = null }
+    }
 
     /** Bring the session's context to the text before the cursor; a burst of moves syncs once. */
     override fun textBeforeCursorChanged(before: String) {
@@ -256,7 +273,7 @@ object NativeObadhFeatures : ObadhExtension {
             val text = pendingSync.getAndSet(null) ?: return@execute
             val started = SystemClock.elapsedRealtimeNanos()
             session?.sync(text)
-            Timings.lastSyncMicros = (SystemClock.elapsedRealtimeNanos() - started) / 1000
+            Timings.record("sync", started)
         }
     }
 
@@ -321,7 +338,7 @@ object NativeObadhFeatures : ObadhExtension {
                 ?.forEach { entries += info(it.text, Info.KIND_PREDICTION) }
             entries += wordEmoji(before, wordOpen = false)
         }
-        Timings.lastSuggestMicros = (SystemClock.elapsedRealtimeNanos() - started) / 1000
+        Timings.record(if (typed.isEmpty()) "next" else "typing", started)
         return SuggestedWords(entries, null, typedInfo, target == null, target != null, false,
             if (typed.isEmpty()) SuggestedWords.INPUT_STYLE_PREDICTION else inputStyle, sequence).apply {
                 mObadhGeneration = composer.obadhGeneration
@@ -347,7 +364,7 @@ object NativeObadhFeatures : ObadhExtension {
             val learned = personal.learn(model, before, chosen, event, now())
             lastCommit = Commit(before, typed, chosen, learned.receipt)
             if (learned.receipt != 0L) scheduleSave()
-            Timings.lastCommitMicros = (SystemClock.elapsedRealtimeNanos() - started) / 1000
+            Timings.record("learn", started)
         }
     }
 
@@ -387,12 +404,6 @@ object NativeObadhFeatures : ObadhExtension {
             Handler(Looper.getMainLooper()).post { onComplete(success) }
         }
     }
-
-    /** Debug tooling: run [body] on the worker, after everything queued before it. */
-    fun onWorker(body: () -> Unit) = worker.execute(body)
-
-    /** Debug tooling: the store's state, read on the worker. */
-    internal fun personalForTests(): ObadhPersonal? = personal.takeIf { personalLoaded }
 
     override fun decorate(composer: WordComposer, words: SuggestedWords, settings: SettingsValues): SuggestedWords {
         if (catalog === EmojiDataStore.EMPTY || settings.mLocale.language != "en" || literal(settings) || composer.isBatchMode || !settings.mSuggestEmojis) return words
