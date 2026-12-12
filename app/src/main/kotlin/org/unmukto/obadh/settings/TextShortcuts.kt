@@ -25,9 +25,6 @@ class TextShortcuts(context: Context) {
     @Synchronized
     fun all(): List<TextShortcut> = items
 
-    @Synchronized
-    fun lookup(trigger: String): String? = items.firstOrNull { it.trigger == trigger }?.expansion
-
     /** Add, or replace the shortcut with the same trigger (or [replacing], when editing). */
     @Synchronized
     fun put(shortcut: TextShortcut, replacing: String? = null): Boolean {

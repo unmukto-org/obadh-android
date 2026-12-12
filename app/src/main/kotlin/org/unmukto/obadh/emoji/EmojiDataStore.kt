@@ -52,7 +52,6 @@ class EmojiDataStore private constructor(
         } else displayByCategory[category] ?: emptyList()
 
     fun item(emoji: String): EmojiItem? = byEmoji[emoji]
-    fun items(emojis: List<String>): List<EmojiItem> = emojis.mapNotNull { byEmoji[it] }
     fun variantOptions(item: EmojiItem): List<EmojiItem> = variantOptions[item.emoji] ?: emptyList()
 
     fun search(query: String, limit: Int): List<EmojiItem> {

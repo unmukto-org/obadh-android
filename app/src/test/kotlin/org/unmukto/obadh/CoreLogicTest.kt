@@ -114,12 +114,4 @@ class CoreLogicTest {
         assertNull(event("ভাল", "valo", "❤️", manual)) // emoji teach nothing
         assertNull(event("১২৩", "", "১২৩", typed)) // nor digits
     }
-
-    @Test fun smartPunctuation() {
-        assertEquals(SmartPunctuationResult(1, "—"), SmartPunctuation.literalSubstitution("-", "a-"))
-        assertEquals(SmartPunctuationResult(2, "…"), SmartPunctuation.literalSubstitution(".", "a.."))
-        assertEquals("“", SmartPunctuation.literalSubstitution("\"", "").insertion)
-        assertEquals(SmartPunctuationResult(1, "। "), SmartPunctuation.doubleSpaceSubstitution("আমি "))
-        assertNull(SmartPunctuation.doubleSpaceSubstitution("আমি"))
-    }
 }

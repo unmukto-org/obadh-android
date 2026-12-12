@@ -8,8 +8,8 @@ import android.view.View
 
 /**
  * Key haptics with a strength: 0 off, 1 light, 2 medium, 3 strong. Plays a short one-shot on
- * the vibrator at that amplitude (the phone's own tap where it can't set one). [level] is
- * mirrored from preferences by the keyboard when a field starts.
+ * the vibrator at that amplitude (the phone's own tap where it can't set one). Settings plays
+ * it to preview a strength; the keyboard's own haptics are the native host's.
  */
 object Haptics {
     const val OFF = 0
