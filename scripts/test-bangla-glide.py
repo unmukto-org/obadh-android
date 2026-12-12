@@ -13,9 +13,26 @@ spec = importlib.util.spec_from_file_location('touch', Path(__file__).with_name(
 t = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(t)
 n = t.n
+replay_spec = importlib.util.spec_from_file_location('replay', Path(__file__).with_name('test-touch-accuracy.py'))
+replay = importlib.util.module_from_spec(replay_spec)
+replay_spec.loader.exec_module(replay)
 appearance_spec = importlib.util.spec_from_file_location('appearance', Path(__file__).with_name('test-native-appearance.py'))
 appearance = importlib.util.module_from_spec(appearance_spec)
 appearance_spec.loader.exec_module(appearance)
+
+
+def glide_steps(keys, roman, segment=55, samples=5):
+    """A glide through the keys of [roman] for the probe's replay, and the time it lifts."""
+    points = [keys[ord(c)] for c in roman]
+    at = 0
+    steps = [(at, 'd', 0, *points[0])]
+    for a, b in zip(points, points[1:]):
+        for i in range(1, samples + 1):
+            steps.append((at + segment * i // samples, 'm', 0,
+                          a[0] + (b[0] - a[0]) * i / samples, a[1] + (b[1] - a[1]) * i / samples))
+        at += segment
+    steps.append((at + 10, 'u', 0, *points[-1]))
+    return steps, at + 10
 
 
 def run():
@@ -67,6 +84,16 @@ def run():
         t.glide('achi')
         n.type_text('tumi ')
         n.expect('আছি তুমি ', 'Letters right after a glided word start the next word')
+        # Taps queued at the lift's own time reach the keyboard before the glided word is decoded;
+        # they wait for it, so neither word is lost.
+        keys = replay.layout([ord(c) for c in 'achitum'] + [32])
+        keys[ord(' ')] = keys[32]
+        steps, lift = glide_steps(keys, 'achi')
+        for char in 'tumi ':
+            steps += replay.press(lift, keys[ord(char)], hold=0)
+        n.start('bn')
+        replay.play(steps)
+        n.expect('আছি তুমি ', 'Taps before a glided word is decoded keep both words')
 
         n.start('bn')
         n.type_text('ami')

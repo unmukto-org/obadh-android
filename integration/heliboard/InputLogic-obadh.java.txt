@@ -138,3 +138,48 @@
         if (obadh == null || mWordComposer.isComposingWord() || !obadh.readsContext(settings)) return;
         obadh.textBeforeCursorChanged(obadhCommittedBefore(settings), settings);
     }
+
+    /**
+     * Key input that comes while a glide's word is still being decoded off the UI thread. Upstream
+     * sets the glided word when its decode lands, over whatever such input wrote; the input waits
+     * here instead and runs, in order, right after the glided word is in the editor, so neither word
+     * is lost. The UI thread never waits; a decode that never answers releases the input after
+     * {@link #OBADH_GLIDE_LIMIT_MS}.
+     */
+    private final java.util.ArrayDeque<Runnable> mObadhAfterGlide = new java.util.ArrayDeque<>();
+    private int mObadhGlidesDecoding;
+    private static final long OBADH_GLIDE_LIMIT_MS = 1000;
+    private final Runnable mObadhGlideLimit = () -> { mObadhGlidesDecoding = 0; obadhRunAfterGlide(); };
+
+    /** A glide's finger lifted: its word is decoded off the UI thread. */
+    private void obadhGlideLifted() {
+        mObadhGlidesDecoding++;
+        mLatinIME.mHandler.removeCallbacks(mObadhGlideLimit);
+        mLatinIME.mHandler.postDelayed(mObadhGlideLimit, OBADH_GLIDE_LIMIT_MS);
+    }
+
+    /** Whether {@code input} waits for a glided word; if so it runs once that word is in the editor. */
+    public boolean obadhAfterGlide(final Runnable input) {
+        if (mObadhGlidesDecoding == 0) return false;
+        mObadhAfterGlide.add(input);
+        return true;
+    }
+
+    /** A glide's decode landed and its word, if any, is in the editor. */
+    public void obadhGlideShown() {
+        if (mObadhGlidesDecoding > 0) mObadhGlidesDecoding--;
+        obadhRunAfterGlide();
+    }
+
+    private void obadhRunAfterGlide() {
+        if (mObadhGlidesDecoding > 0) return;
+        mLatinIME.mHandler.removeCallbacks(mObadhGlideLimit);
+        while (mObadhGlidesDecoding == 0 && !mObadhAfterGlide.isEmpty()) mObadhAfterGlide.removeFirst().run();
+    }
+
+    /** The field closed or changed: its waiting input has nowhere to go. */
+    private void obadhForgetGlides() {
+        mObadhGlidesDecoding = 0;
+        mObadhAfterGlide.clear();
+        mLatinIME.mHandler.removeCallbacks(mObadhGlideLimit);
+    }
