@@ -134,18 +134,25 @@ A word reopened by the cursor learns only when a tap changes it; a mid-word
 fragment edit and non-Bangla text never learn. The store is written at most once a
 second (a write is scheduled one second after the first learning event that finds
 none pending), atomically to `filesDir/obadh-personal.bin` in the engine's export
-format. An export that is not a store (the bridge returns nothing when the engine
-call fails) is logged and never written, so the saved learning stays. A store that
+format. A write still waiting goes at once when the keyboard process may end: when
+installing swipe typing restarts it, and when the keyboard service is destroyed. The
+store imports once per process, so nothing learned is replaced by what is on disk. An
+export that is not a store (the bridge returns nothing when the engine call fails) is
+logged and never written, so the saved learning stays. A store that
 does not import is kept apart (`obadh-personal.bin.unreadable-<marker>-<time>`)
 until the next clear. Learning saved by earlier versions in other formats, with
 the backup and unfinished write its AtomicFile may have left, is deleted on start.
 
 Settings › Privacy › **Delete learned words** raises a marker
 (`filesDir/obadh-personal.clear`, a generation number), off the main thread, before
-it asks the keyboard process to clear; a marker the disk refuses fails the deletion
-with the settings app's retry message. The keyboard clears the store at the marker's
-generation and deletes the file, the copies kept apart and any unfinished write; it
-checks the marker before every write, and an earlier snapshot imports as an empty
-store at that generation, so learning that was cleared never comes back, even when
-the keyboard was not running at the time. Its next start then deletes the copies
-kept apart under an earlier marker.
+it asks the keyboard process to clear; a marker the disk refuses, or one that exists
+but does not read, fails the deletion with the settings app's retry message (it is
+never taken for 0, which would let cleared learning import again). The keyboard clears
+the store at the marker's generation and deletes the file, the copies kept apart and
+any unfinished write, and reports the deletion done only when none of them is left.
+It checks the marker before every write, and writes nothing while the marker does not
+read; an earlier snapshot imports as an empty store at that generation. So learning
+that was cleared never comes back, even when the keyboard was not running at the
+time. Its next start then deletes the copies kept apart under an earlier marker. A
+keyboard that starts while the marker does not read imports nothing and learns
+nothing until it does.

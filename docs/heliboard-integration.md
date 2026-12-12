@@ -70,7 +70,10 @@ moves into one. A new field reports once the connection's caches hold its text, 
 `resetCachesUponCursorMove`. Only a field Obadh reads reports at all
 (`readsContext`: Bangla, and not a password, number, phone or, with smart fields,
 email or URL field: exactly the fields that show Bangla suggestions); the text of any
-other field is not even read for the engine. A 32-entry cache of rank answers, keyed by context and keys, lets
+other field is not even read for the engine: not for a key's suggestions, a commit's
+learning or a cursor move. The word before a space is read for a text shortcut only
+where shortcuts can expand (`shortcutsApply`), never in a password field. All these
+reads go through one method, which debug builds count for the probe. A 32-entry cache of rank answers, keyed by context and keys, lets
 the commit-time query reuse the answer the bar was built from, so fast typing
 cannot commit a stale loanword or correction. The commit hook passes the commit
 type and the text before the committed word, and learning runs on the worker. With
