@@ -29,8 +29,10 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
   fixed commits and checked by SHA-256 at build time, instead of from obadh-ios.
 - The optimized APK grows by 7.7 MB: obadh-lm is about the n-gram's size raw but
   deflates less (24.9 MB in the APK against 17.6 MB). Models stored on the device
-  shrink by 1.4 MB. While typing, the keyboard process holds about 17 MB more
-  memory (92 to 94 MB against 76 MB on the Android 15 emulator).
+  shrink by 1.4 MB. While typing, the keyboard process holds about 21 to 25 MB more
+  memory (97 to 101 MB against 76 MB on the Android 15 emulator).
+- On the Android 15 emulator the bar answers a letter in 4.5 ms at p99 (budget 8 ms)
+  and gives next words at space in 10.2 ms (budget 16 ms).
 - The unregistered canvas keyboard (its service, composer and views) was removed.
 
 - Voice typing in Bangla, recognized on the phone. The microphone key used to hand

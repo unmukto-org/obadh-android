@@ -111,13 +111,13 @@ model, and the emoji panel loads on its own.
 
 ## Size
 
-Engine 1.0.0 (measured 2026-12-11, optimized ARM64 release APK built without the
+Engine 1.0.1 (measured 2026-12-12, optimized ARM64 release APK built without the
 voice library, signed with the debug key, against `main` at 2260bad built the same
-way): **41.29 MB** against 33.61 MB (+7.67 MB). obadh-lm takes the n-gram's place
+way): **41.34 MB** against 33.61 MB (+7.73 MB). obadh-lm takes the n-gram's place
 and is about the same size raw (31.07 against 32.62 MB), but it is weights that
 deflate to 80% where the n-gram went to 54%: 24.92 MB in the APK against 17.64 MB.
 The ranker and the word emoji index add 0.08 MB deflated, the inline emoji file
-they replace was 0.04 MB, and the bridge library is 1.22 MB against 0.87 MB.
+they replace was 0.04 MB, and the bridge library is 1.27 MB against 0.87 MB.
 Installed apps hold 1.4 MB less in `filesDir/models` (45.05 MB of models).
 
 Measured on 2026-10-07 (decimal MB; the release build is unsigned and universal,
@@ -136,7 +136,7 @@ are about 1.3 MB. A per-ABI split (a Play app bundle) saves only about 1.2 MB mo
 because the native libraries are small.
 
 The remaining cost is that the models exist twice on the device: compressed in the
-APK and extracted in `filesDir/models` (45.05 MB with engine 1.0.0). Removing the second copy needs the
+APK and extracted in `filesDir/models` (45.05 MB with engine 1.0.1). Removing the second copy needs the
 engine to open a model from a file descriptor and offset, which means storing the
 assets uncompressed again (the two are mutually exclusive) and a change in
 `obadh_engine`, shared with iOS. Smaller models are the other lever, and also an
