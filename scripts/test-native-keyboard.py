@@ -75,6 +75,72 @@ def inspect():
     return json.loads(next(line for line in reversed(output.splitlines()) if line.startswith('{')))
 
 
+# obadh_model_fingerprint of the files models.lock pins (obadh_engine 1.0.0).
+MODEL_FINGERPRINT = str(0x8f33a11d4dd72cf3)
+
+
+def reset_learning():
+    """Forget everything learned, as the settings app's clear does, and wait for it."""
+    adb('logcat', '-c')
+    command('reset_learning')
+    deadline = time.monotonic() + 15
+    while 'reset_learning true' not in adb('logcat', '-d', '-v', 'raw', '-s', 'ObadhProbe:I', '*:S'):
+        assert time.monotonic() < deadline, 'Learning reset timed out'
+        time.sleep(.2)
+
+
+def app_file(name):
+    """The bytes of a file in the app's private files directory (debug builds only), or None."""
+    result = subprocess.run(['adb', 'exec-out', 'run-as', PACKAGE, 'cat', 'files/' + name], capture_output=True)
+    return result.stdout if result.returncode == 0 and b'No such file' not in result.stdout else None
+
+
+def tap_text(label, timeout=10, scroll=False):
+    """Tap the centre of the first view showing `label`, scrolling down to it if asked."""
+    deadline = time.monotonic() + timeout
+    while True:
+        for node in screen().iter('node'):
+            if node.get('text') == label:
+                left, top, right, bottom = map(int, re.findall(r'\d+', node.get('bounds')))
+                shell('input', 'tap', (left + right) // 2, (top + bottom) // 2)
+                return
+        assert time.monotonic() < deadline, label + ' not on screen'
+        if scroll:
+            shell('input', 'swipe', 540, 1600, 540, 700, 300)
+        time.sleep(.3)
+
+
+def learn_word():
+    """Teach the store an OOV word after আমার and return it, once it is saved."""
+    word = None
+    for _ in range(8):
+        start('bn')
+        type_text('amar obadhnamoporikkha ')
+        word = text().split()[-1]
+    time.sleep(1.5)  # the coalesced write
+    assert app_file('obadh-personal.bin'), 'the store was not saved'
+    return word
+
+
+def offered_after_amar():
+    start('bn')
+    type_text('amar ')
+    screen()
+    return inspect()['words']
+
+
+def next_words(initial):
+    """The bar's next words once the cursor moves to the end of a field holding `initial`.
+    A field that opens with the cursor clear of a word shows HeliBoard's neutral strip, so the
+    cursor goes to the start first: the move to the end is the one the bar answers."""
+    start(initial=initial)
+    command('selection', position=0)
+    screen()
+    command('selection', position=len(initial.encode('utf-16-le')) // 2)
+    screen()
+    return inspect()['words']
+
+
 def run():
     shell('ime', 'set', PACKAGE + '/.keyboard.ObadhInputMethodService')
     start()
@@ -88,16 +154,12 @@ def run():
         lines = adb('logcat', '-d', '-v', 'raw', '-s', 'ObadhEngineReleaseProbe:I', '*:S').splitlines()
         result = next((json.loads(line) for line in reversed(lines) if line.startswith('{')), None)
         if result is not None:
-            assert result.get('version') == version and result.get('abi') == 3, result
-            assert result.get('emoticon_literals_preserved'), result
-            print('PASS installed engine version, C ABI v3 and explicit emoticon alternatives', flush=True)
-            # The same artifacts iOS pins (ObadhEngineIntegrationTests): a bump that swaps data fails here.
-            pinned = {'translit_fingerprint': '6498383844262343590',
-                      'autocorrect_fingerprint': '16395964778339222933',
-                      'autosuggest_fingerprint': '10748285845343771082'}
-            for key, value in pinned.items():
-                assert result.get(key) == value, (key, result.get(key))
-            print('PASS model fingerprints match the iOS pins, learned model loaded', flush=True)
+            assert result.get('version') == version and result.get('abi') == 4, result
+            print('PASS installed engine version and C ABI v4', flush=True)
+            # Every part of models.lock opened, the ranker bound to them; a set that swaps data fails here.
+            assert result.get('parts') == 31, result
+            assert result.get('model_fingerprint') == MODEL_FINGERPRINT, result.get('model_fingerprint')
+            print('PASS every model part opened, fingerprint', hex(int(MODEL_FINGERPRINT)), flush=True)
             expected = {'valo': 'ভালো', 'plz': 'প্লিজ', 'jonno': 'জন্য', 'bondu': 'বন্ধু',
                         'banhla': 'বাংলা', 'manus': 'মানুষ'}
             for roman, bangla in expected.items():
@@ -113,27 +175,38 @@ def run():
             break
         assert time.monotonic() < deadline, 'Engine release probe timed out'
         time.sleep(.25)
-    # Personal next-word data saved on the model before engine 0.10 must survive the update.
+    # The personal store on the keyboard's own model, in a store of its own.
     adb('logcat', '-c')
-    command('legacy_snapshot_probe')
+    command('personalization_probe')
     deadline = time.monotonic() + 30
     while True:
-        lines = adb('logcat', '-d', '-v', 'raw', '-s', 'ObadhLegacySnapshotProbe:I', '*:S').splitlines()
+        lines = adb('logcat', '-d', '-v', 'raw', '-s', 'ObadhPersonalizationProbe:I', '*:S').splitlines()
         result = next((json.loads(line) for line in reversed(lines) if line.startswith('{')), None)
         if result is not None:
-            assert result.get('legacy_imported') and result.get('restamped') and result.get('foreign_rejected'), result
-            print('PASS pre-0.10 personal snapshot imports, keeps', ', '.join(result['learned']), 'and is re-stamped', flush=True)
+            assert 'error' not in result and all(result.values()), result
+            print('PASS personal store: learning, plain session, clear marker, export and import', flush=True)
             break
-        assert time.monotonic() < deadline, 'Legacy snapshot probe timed out'
+        assert time.monotonic() < deadline, 'Personalization probe timed out'
         time.sleep(.25)
-    # Spellings kept by an earlier run would mask the correction checks.
-    for kept in ('মানুস', 'ভাল'):
-        command('forget_spelling', word=kept)
+    # Learning kept by an earlier run would mask the correction checks.
+    reset_learning()
     command('configure', **{'obadh.auto_insert': False})
     type_text('ami ')
     expect('আমি ', 'Bangla composition and delimiter')
     assert inspect()['words'], 'No Bangla next-word suggestions'
     print('PASS Bangla next-word prediction', flush=True)
+
+    # Host matrix: the bar after the field start, a newline, a dari and a full stop.
+    start()
+    screen()
+    assert inspect()['words'] == [], 'next words at an empty field'
+    print('PASS an empty field opens with the neutral strip', flush=True)
+    for label, initial in (('newline', 'আমি ভাত খাই\n'), ('dari', 'আমি ভাত খাই। '), ('full stop', 'I am fine. ')):
+        words = next_words(initial)
+        assert words, (label, words)
+        print('PASS next words after a', label, words[:3], flush=True)
+        type_text('ami ')
+        expect(initial + 'আমি ', 'typing after a ' + label)
 
     start()
     type_text('computer ')
@@ -154,8 +227,8 @@ def run():
     type_text('manus ')
     expect('মানুষ ', 'calibrated Bangla correction')
 
-    # The learned channel (engine 0.10) at space, and the words it must leave alone.
-    command('forget_spelling', word='ভাল')
+    # The learned transliteration channel at space, and the words it must leave alone.
+    reset_learning()
     for roman, bangla in (('valo', 'ভালো'), ('plz', 'প্লিজ'), ('jonno', 'জন্য'), ('bondu', 'বন্ধু')):
         start()
         type_text(roman + ' ')
@@ -174,7 +247,7 @@ def run():
     start()
     type_text('valo ')
     expect('ভাল ', 'undone spelling is kept from auto-insert')
-    command('forget_spelling', word='ভাল')
+    reset_learning()
 
     for lang in ('bn', 'en'):
         start(lang)
@@ -234,7 +307,25 @@ def run():
     emoji_index = inspect()['words'].index(inspect()['emojis'][0])
     picked = inspect()['emojis'][0]
     command('pick', index=emoji_index)
-    expect(picked, 'emoji replaces its Bangla query')
+    expect(picked, 'a word emoji replaces its open word')
+    # A phrase's emoji follows the phrase; the open word commits as typed.
+    start()
+    type_text('shuvo jonmodin')
+    screen()
+    state = inspect()
+    assert state['emojis'], state
+    picked = state['emojis'][0]
+    command('pick', index=state['words'].index(picked))
+    expect('শুভ জন্মদিন ' + picked, 'a phrase emoji follows the phrase')
+    # After the space, a pick goes in at the caret.
+    start()
+    type_text('shuvo jonmodin ')
+    screen()
+    state = inspect()
+    assert state['emojis'], state
+    picked = state['emojis'][0]
+    command('pick', index=state['words'].index(picked))
+    expect('শুভ জন্মদিন ' + picked, 'an emoji after a commit goes in at the caret')
     start('en')
     type_text('heart')
     screen()
@@ -302,16 +393,33 @@ def run():
         command('configure')
 
     # Personal OOV predictions must reach the real strip, not merely persist to disk.
-    learned_word = None
-    for _ in range(8):
-        start('bn')
-        type_text('amar obadhnamoporikkha ')
-        learned_word = text().split()[-1]
-    start('bn')
-    type_text('amar ')
-    screen()
-    assert learned_word in inspect()['words'], (learned_word, inspect())
-    print('PASS personal Bangla prediction reaches native strip', flush=True)
+    learned_word = learn_word()
+    assert learned_word in offered_after_amar(), learned_word
+    print('PASS personal Bangla prediction reaches native strip and is saved', flush=True)
+
+    # The settings app clears the keyboard's learning: marker first, then the keyboard process.
+    shell('am', 'start', '-n', PACKAGE + '/.app.MainActivity', '-f', '0x10008000', '--es', 'screen', 'Privacy')
+    tap_text('Delete learned words', scroll=True)
+    tap_text('Delete')
+    tap_text('Learned words deleted')
+    marker = app_file('obadh-personal.clear')
+    assert marker and int(marker) > 0 and app_file('obadh-personal.bin') is None, marker
+    assert learned_word not in offered_after_amar(), learned_word
+    print('PASS Delete learned words in the app clears the keyboard, marker', int(marker), flush=True)
+
+    # A marker raised while the keyboard was not running clears the store it loads next.
+    learned_word = learn_word()
+    assert learned_word.encode() in app_file('obadh-personal.bin')
+    shell('am', 'force-stop', PACKAGE)
+    raised = str(int(app_file('obadh-personal.clear')) + 1)
+    shell('run-as', PACKAGE, 'sh', '-c', 'echo ' + raised + ' > files/obadh-personal.clear')
+    # Android picks another keyboard when the selected one is force-stopped.
+    shell('ime', 'set', PACKAGE + '/.keyboard.ObadhInputMethodService')
+    assert learned_word not in offered_after_amar(), learned_word
+    time.sleep(1.5)
+    assert learned_word.encode() not in (app_file('obadh-personal.bin') or b''), 'cleared learning is still stored'
+    print('PASS a clear marker outlives the keyboard process', flush=True)
+    learned_word = learn_word()
     try:
         for key in ('always_incognito_mode', 'use_personalized_dicts'):
             command('configure', **{'native.' + key: key == 'always_incognito_mode'})
@@ -325,7 +433,7 @@ def run():
         command('configure', **{'native.always_incognito_mode': False})
 
     # Literal selection and remaining feature regressions.
-    command('forget_spelling', word='মানুস')
+    reset_learning()
     start('bn')
     command('configure', **{'obadh.auto_insert': True})
     type_text('manus')
@@ -338,7 +446,7 @@ def run():
     start('bn')
     type_text('manus ')
     expect('মানুস ', 'manual spelling protection persists')
-    command('forget_spelling', word='মানুস')
+    reset_learning()
     command('configure')
 
     for language in ('bn', 'en'):
