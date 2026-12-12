@@ -444,6 +444,25 @@ def run():
     time.sleep(1.5)
     assert learned_word.encode() not in (app_file('obadh-personal.bin') or b''), 'cleared learning is still stored'
     print('PASS a clear marker outlives the keyboard process', flush=True)
+
+    # A restart (as installing swipe typing makes) keeps a word learned just before it: its
+    # save waits a second, and the restart comes well inside that.
+    def keyboard_pid():
+        # pidof exits 1 while the process is gone.
+        return subprocess.run(['adb', 'shell', 'pidof', PACKAGE + ':keyboard'], capture_output=True, text=True).stdout.strip()
+    start('bn')
+    pid = keyboard_pid()
+    type_text('amar obadhpunorarombho ')
+    command('restart')
+    deadline = time.monotonic() + 30
+    while keyboard_pid() in ('', pid):
+        assert time.monotonic() < deadline, 'the keyboard process did not come back'
+        time.sleep(.2)
+    start('bn')
+    type_text('obadhpunorarombho')
+    word = text()
+    assert word.encode() in (app_file('obadh-personal.bin') or b''), ('learning waiting for its save was lost', word)
+    print('PASS a keyboard restart keeps learning that was waiting for its save', flush=True)
     learned_word = learn_word()
     try:
         for key in ('always_incognito_mode', 'use_personalized_dicts'):
@@ -533,6 +552,32 @@ def run():
     screen()
     assert inspect()['synced'] == synced, ('en', synced, inspect()['synced'])
     print('PASS context is read after the field opens, never in password, number or English fields', flush=True)
+
+    # No key, space, commit or cursor move reads a field Obadh does not read, for context or a
+    # shortcut, even with a shortcut defined; an ordinary Bangla field is read.
+    command('configure', **{'obadh.shortcuts': '[{"t":"eml","e":"name@example.com"}]'})
+    try:
+        # English first: each field opens in the language the one before it left.
+        reads = inspect()['context_reads']
+        for language, field, typed in (('en', 'text', 'hello there '), ('bn', 'password', 'ami tumi 12  '),
+                                       ('bn', 'number', '12 34 '), ('bn', 'email', 'ami tumi eml  ')):
+            start(language, field=field, initial='abc ')
+            command('selection', position=0)
+            command('selection', position=4)
+            type_text(typed)
+            screen()
+            state = inspect()
+            assert state['context_reads'] == reads, (language, field, reads, state['context_reads'])
+            context = state['commit_context'] or ''
+            assert not any(part in context for part in ['abc'] + typed.split()), (language, field, context)
+        start('bn')
+        type_text('ami tumi ')
+        screen()
+        state = inspect()
+        assert state['context_reads'] > reads and state['commit_context'] == 'আমি ', state
+    finally:
+        command('configure')
+    print('PASS a literal field or another language is never read for context or a shortcut', flush=True)
 
     start('bn')
     type_text('ami ')

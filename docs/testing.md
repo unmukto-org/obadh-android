@@ -10,14 +10,14 @@ device, and the remainder is listed honestly in [KNOWN-ISSUES.md](../KNOWN-ISSUE
 OBADH_REQUIRE_ENGINE=1 ./gradlew :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest
 ```
 
-They are plain JVM tests: no emulator, no device, no Robolectric. 144 tests across the
+They are plain JVM tests: no emulator, no device, no Robolectric. 147 tests across the
 three modules. The real-engine tests load the host build of the bridge and the fetched
 models; without them they skip, and with `OBADH_REQUIRE_ENGINE=1` (CI) they fail instead.
 
 | Suite | Tests | Covers |
 |---|---|---|
 | `CoreLogicTest` | 12 | The `qq` backspace unit; the auto-insert gate (unknown and completion channels never fire, protected words, the frequency floor, the 50× ratio on `manus`, the learned channel's 900 confidence floor and its 500 floor for the ratio rule, one- and two-letter words, the generator's order, a target the bar does not offer, exact loanwords with auto-insert off, a loanword the bar does not show once it shows the answer, and one committed before the answer); the bar's layout; the word emoji tap (a word replaces, a phrase follows, after a commit at the caret); the learning event for every kind of commit |
-| `PersonalFilesTest` | 5 | The store's files: an empty export never replaces saved learning; a clear removes the copies kept apart under earlier markers and any unfinished write; the earlier format goes with its AtomicFile siblings; a marker the disk refuses fails the clear without throwing |
+| `PersonalFilesTest` | 7 | The store's files: an empty export never replaces saved learning; a clear removes the copies kept apart under earlier markers and any unfinished write; a delete that leaves the store, a kept copy or an unfinished write behind is not reported as done; the earlier format goes with its AtomicFile siblings; a marker the disk refuses fails the clear without throwing; a marker that exists but does not read (empty, not a number, 0, negative, a directory) fails the clear and is left as it was |
 | `FieldKindTest` | 5 | The fields the engine may read: never a password (text, visible, web or number), number, phone or date, whatever the settings; every other Bangla text field is read (names, addresses, messages, no-suggestion flags), English is not, and email follows smart fields; a no-learning field (incognito, personalized suggestions off) is still read and ranked but never learns |
 | `EngineIntegrationTest` | 10 | On the **real engine**: every model part opens and the ranker binds; the model set's fingerprint and the iOS calibration cases at space; rank's learned order and gate section against `obadh_model_detailed`; exact loanwords on the bar they commit from, before and after the answer; next words with and without the personal store, and session sync; the context the keyboard passes reads as the whole text in learning, next words and rank (a Bangla word 600 units back, one long token, past the window, a surrogate pair at the cut); undo unlearning once and protecting the literal; the clear marker with the store's files (older snapshots import empty, newer ones are refused, unreadable files are kept apart); word and phrase emoji; the keys literal without a model |
 | `TypingCasesTest` | 3 | The engine's shared typing cases (vendored from obadh_engine v1.0.0 in `src/test/resources/typing-cases`) through Android's policies: 58 cases apply, the rest are skipped by named reason (other platforms' field options, smileys, keys Android handles natively); every literal and every recorded engine answer is checked against this build |
@@ -60,9 +60,13 @@ dari and a full stop. They also cover both languages, fast boundaries, correctio
 policy (an exact loanword committed before the answer and from the bar that shows it),
 words of 65, 100 and 300 letters past the engine's key bound, the text the engine
 reads when a field opens (never a password, number or English field's, whose text
-and keys are not ranked either), a no-learning field that still ranks and learns nothing, next-word prediction, personal OOV words in the actual strip and saved to
-the store, Delete learned words in the settings app clearing the keyboard, a clear
-marker raised while the keyboard was not running, incognito/learning-off queries,
+and keys are not ranked either), no read at all for context or a shortcut in password,
+number, email or English fields (the probe counts every such read), a no-learning field
+that still ranks and learns nothing, next-word prediction, personal OOV words in the
+actual strip and saved to the store, Delete learned words in the settings app clearing
+the keyboard, a clear marker raised while the keyboard was not running, a keyboard
+restart (as installing swipe typing makes) keeping a word whose save was still
+waiting, incognito/learning-off queries,
 shortcuts and pairs on/off, email/numeric fields, a word emoji replacing its word, a
 phrase emoji following its phrase and an emoji after a commit going in at the caret,
 double-space punctuation, cursor edits, return actions and language switches.
