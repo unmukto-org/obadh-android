@@ -133,6 +133,27 @@ kotlin {
     compilerOptions { jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17 }
 }
 
+// The bundled models must be exactly the files the engine's models.lock pins (and the emoji
+// catalogs scripts/fetch-models.py pins): an APK built after an engine bump with stale or
+// missing assets fails here instead of shipping them. Runs before any asset merge, again only
+// when the assets, the resolved engine or the script change.
+val checkModels by tasks.registering(Exec::class) {
+    description = "Verifies the bundled models against the engine's models.lock."
+    workingDir = rootDir
+    commandLine("python3", "scripts/fetch-models.py", "--check")
+    inputs.files(fileTree("src/main/assets/ObadhModels"))
+    inputs.files(rootProject.file("rust/obadh-jni/Cargo.lock"), rootProject.file("scripts/fetch-models.py"))
+    val stamp = layout.buildDirectory.file("obadh/models-verified")
+    outputs.file(stamp)
+    isIgnoreExitValue = true
+    doLast {
+        if (executionResult.get().exitValue != 0) throw GradleException(
+            "The bundled models do not match the engine's models.lock (listed above). Run: python3 scripts/fetch-models.py")
+        stamp.get().asFile.writeText("verified\n")
+    }
+}
+tasks.matching { it.name.startsWith("merge") && it.name.endsWith("Assets") }.configureEach { dependsOn(checkModels) }
+
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     implementation(project(":keyboard"))
