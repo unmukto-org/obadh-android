@@ -293,15 +293,20 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
             }
             "touch" -> {
                 // Replays timed, possibly overlapping, pointers as real MotionEvents on the key view:
-                // "ms,action,pointer,x,y;..." with action d/m/u/c and key-view coordinates.
+                // "ms,action,pointer,x,y;..." with action d/m/u/c and key-view coordinates. When it is
+                // done, ObadhProbeTouchTimes logs how long the main thread took over each event, in
+                // microseconds (scripts/measure-commit-latency.py).
                 val view = helium314.keyboard.keyboard.KeyboardSwitcher.getInstance().mainKeyboardView ?: return
                 val steps = intent.getStringExtra("script").orEmpty().split(';').filter(String::isNotBlank).map { it.trim().split(',') }
                 val pending = goAsync()
                 val pointers = LinkedHashMap<Int, FloatArray>()
                 val start = android.os.SystemClock.uptimeMillis() + 50
                 var downTime = start
+                val micros = LongArray(steps.size)
                 fun play(index: Int) {
                     if (index == steps.size) {
+                        android.util.Log.i("ObadhProbeTouchTimes", org.json.JSONObject().put("tag", intent.getStringExtra("tag").orEmpty())
+                            .put("micros", org.json.JSONArray(micros.toList())).toString())
                         android.util.Log.i("ObadhProbeTouch", "done ${intent.getStringExtra("tag").orEmpty()}")
                         pending.finish()
                         return
@@ -325,7 +330,9 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
                     val coordinates = ids.map { android.view.MotionEvent.PointerCoords().apply { this.x = pointers.getValue(it)[0]; this.y = pointers.getValue(it)[1]; pressure = 1f; size = 1f } }
                     val event = android.view.MotionEvent.obtain(downTime, now, action, ids.size, properties.toTypedArray(), coordinates.toTypedArray(),
                         0, 0, 1f, 1f, 0, 0, android.view.InputDevice.SOURCE_TOUCHSCREEN, 0)
+                    val dispatched = System.nanoTime()
                     view.dispatchTouchEvent(event)
+                    micros[index] = (System.nanoTime() - dispatched) / 1000
                     event.recycle()
                     if (kind == "u") pointers.remove(id)
                     if (kind == "c") pointers.clear()

@@ -85,7 +85,9 @@ pairs happen only on relevant symbol/delete keys. Store writes are coalesced and
 atomic; emoji search runs away from the UI thread and rejects stale results.
 
 Emulator timings are diagnostic, not physical-device latency guarantees; the
-measurements against the budgets are in [testing.md](testing.md#engine-latency).
+measurements against the budgets are in [testing.md](testing.md#engine-latency), and
+the main thread's time at a commit in
+[testing.md](testing.md#main-thread-time-at-a-commit).
 No zero-latency claim is made.
 
 ## Shared settings and storage
