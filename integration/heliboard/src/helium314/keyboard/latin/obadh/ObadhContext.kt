@@ -9,6 +9,12 @@ object ObadhContext {
     /** UTF-16 characters of context; well inside the engine's 4096-byte window. */
     const val CHARS = 512
 
+    /** Debug builds: how many times Obadh read the text before the cursor for context or a shortcut, for the probe. */
+    @JvmStatic var reads = 0L
+        private set
+
+    @JvmStatic fun countRead() { reads++ }
+
     /** How much to ask the editor for: one more than [CHARS], to tell a cut text from a whole one. */
     @JvmStatic fun request(suffixLength: Int) = CHARS + 1 + suffixLength
 
