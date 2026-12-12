@@ -160,7 +160,11 @@ object NativeObadhFeatures : ObadhExtension {
         ModelInstaller.lastInstallMillis?.let { Timings.value("install", it * 1000) }
     }
 
-    /** Read the stored snapshot against the clear marker. Learning saved in earlier formats is deleted once. */
+    /**
+     * Read the stored snapshot against the clear marker. Learning saved in earlier formats is
+     * deleted once. A marker that does not read stops the load: nothing imports, and nothing is
+     * learned or saved in this process, so learning cleared before it cannot come back.
+     */
     private fun loadPersonal(context: Context) {
         dropPreviousFormats(context)
         val marker = files.readMarker()
@@ -196,11 +200,17 @@ object NativeObadhFeatures : ObadhExtension {
         pendingSave = worker.schedule(::save, 1, TimeUnit.SECONDS)
     }
 
-    /** Worker only. A clear asked for since the last save wins over the save. */
+    /**
+     * Worker only. A clear asked for since the last save wins over the save; while the clear
+     * marker does not read, nothing is written, since a clear may have been asked for.
+     */
     private fun save() {
         if (!canSave || !personalLoaded) return
         val started = SystemClock.elapsedRealtimeNanos()
-        val marker = files.readMarker()
+        val marker = runCatching { files.readMarker() }.getOrElse {
+            android.util.Log.e("ObadhLearning", "Learning not saved", it)
+            return
+        }
         if (marker > personal.generation) {
             applyClear(marker)
             return
