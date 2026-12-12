@@ -20,8 +20,9 @@ the ABI version. It has three handles. `ObadhModel` holds every model file, open
 once from one directory; it is immutable and answers from any thread without a
 lock. `ObadhPersonal` is the personal store, with one writer: the keyboard process.
 `ObadhSession` answers rank, next words and scores for the committed text before
-the cursor (up to 512 characters, never starting inside a word); a session and the
-store it borrows share one lock. The key-to-Bangla literal needs no model and stays
+the cursor, passed long enough for the engine's own 4096-byte window, so the engine
+reads what it would read from the whole text; a session and the store it borrows
+share one lock. The key-to-Bangla literal needs no model and stays
 synchronous. Opening the model, suggestions, learning, session resynchronization
 after a cursor move, bilingual emoji search and coalesced store writes run on
 workers, and the emoji panel never waits for the model. Composer generations reject
