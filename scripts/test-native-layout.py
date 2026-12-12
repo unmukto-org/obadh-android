@@ -46,7 +46,8 @@ def run():
         n.shell('wm', 'density', density.group(1) if density else 'reset')
         n.shell('settings', 'put', 'system', 'user_rotation', rotation)
         n.shell('settings', 'put', 'system', 'accelerometer_rotation', auto_rotate)
-        n.command('configure')
+        # The toolbar fixture turns next words and clipboard suggestions off; they go back on here.
+        n.command('configure', **{'native.suggest_clipboard_content': True, 'native.next_word_prediction': True})
     print('Native layout regressions passed.', flush=True)
 
 
