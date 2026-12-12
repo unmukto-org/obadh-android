@@ -4,12 +4,12 @@
 The keyboard logs its own durations when `log.tag.ObadhTimings` is D (any build, release
 included): the bar for an open word (rank and word emoji), the bar after a commit (next words
 and word emoji), one learning event, one session resynchronization after a cursor move, one
-store write, and opening the model. This script turns that on, types Bangla prose at about 10
-keys per second, moves the cursor between words, restarts the keyboard to time a cold open, and
-reads the keyboard process's memory. Set ANDROID_SERIAL to pick the device.
+store write, and opening the model. This script turns that on, types Bangla prose, moves the
+cursor between words, restarts the keyboard to time a cold open, and reads the keyboard
+process's memory. Set ANDROID_SERIAL to pick the device.
 
-Debug builds are driven through the debug probe's editor. Release builds are driven by
-tapping the soft keys in another app's field: install the recipient from
+Debug builds are driven through the debug probe's editor at 10 keys per second. Release builds
+are driven by tapping the soft keys in another app's field: install the recipient from
 scripts/build-media-recipient.sh and record the key positions with the debug build first
 (`scripts/test-release-keyboard.py --record-geometry`). Obadh must be the selected keyboard,
 in Bangla.
@@ -70,7 +70,7 @@ class Probe:
 
 
 class Keys:
-    """A release build: taps on the soft keys in another app's field (slower than 10 keys/s)."""
+    """A release build: taps on the soft keys in another app's field (about 3 keys/s)."""
 
     def __init__(self):
         self.keys = json.loads(GEOMETRY.read_text())
@@ -78,7 +78,9 @@ class Keys:
     def start(self, initial=''):
         shell('am', 'start', '-n', RECIPIENT, '-f', '0x10008000')
         time.sleep(1.5)
-        dump = shell('uiautomator', 'dump', '/dev/tty')
+        shell('uiautomator', 'dump', '/sdcard/obadh-measure.xml')
+        dump = shell('cat', '/sdcard/obadh-measure.xml')
+        shell('rm', '/sdcard/obadh-measure.xml')
         field = re.search(r'resource-id="android:id/edit"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', dump)
         x0, y0, x1, y1 = map(int, field.groups())
         shell('input', 'tap', (x0 + x1) // 2, (y0 + y1) // 2)
@@ -86,10 +88,12 @@ class Keys:
         self.type(initial)
 
     def type(self, text):
+        # Each `input` starts a process; the pause keeps that start-up off the keyboard's
+        # cores while it answers the key, so the durations are the keyboard's own.
         for i in range(0, len(text), 20):
             taps = [self.keys[str(ord(c))] for c in text[i:i + 20] if str(ord(c)) in self.keys]
             if taps:
-                adb('shell', '; '.join(f'input tap {x} {y}' for x, y in taps))
+                adb('shell', '; '.join(f'input tap {x} {y}; sleep 0.15' for x, y in taps))
 
     def move(self, position):
         adb('shell', '; '.join(['input keyevent DPAD_LEFT'] * 3))
@@ -125,7 +129,7 @@ def main():
     parser.add_argument('--rounds', type=int, default=3)
     parser.add_argument('--cold', type=int, default=5)
     options = parser.parse_args()
-    debug = 'NativeKeyboardProbeReceiver' in adb('shell', 'pm', 'dump', PACKAGE)
+    debug = 'DEBUGGABLE' in adb('shell', 'dumpsys', 'package', PACKAGE).split('flags=[', 1)[1].split(']', 1)[0]
     driver = Probe() if debug else Keys()
     print('device:', adb('shell', 'getprop', 'ro.product.model').strip(),
           'Android', adb('shell', 'getprop', 'ro.build.version.release').strip(),
@@ -133,6 +137,8 @@ def main():
     shell('setprop', 'log.tag.ObadhTimings', 'D')
     try:
         driver.start()
+        time.sleep(3)
+        installs = durations().get('install', [])  # logged only by the first start after an install
         adb('logcat', '-c')
         for _ in range(options.rounds):
             driver.start()
@@ -151,9 +157,11 @@ def main():
             print(summary(name, typing.get(name, [])))
         print(f'keyboard process PSS after typing: {pss} KB')
 
-        opens, installs = [], typing.get('install', [])
+        opens = []
         for _ in range(options.cold):
             shell('am', 'force-stop', PACKAGE)
+            # Android picks another keyboard when the selected one is force-stopped.
+            shell('ime', 'set', PACKAGE + '/.keyboard.ObadhInputMethodService')
             adb('logcat', '-c')
             time.sleep(1)
             driver.start()
