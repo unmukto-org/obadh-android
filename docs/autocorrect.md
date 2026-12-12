@@ -34,7 +34,10 @@ highest-ranked exact match leads the ribbon and commits on Space, Return or
 punctuation, even with Auto-Insert Corrections off. The literal is the quoted,
 tappable second entry. Exact matches bypass typo costs, frequency thresholds and
 learned-spelling protection; explicitly tapping the literal still commits that
-spelling. Fuzzy loanwords never receive this exception.
+spelling. Fuzzy loanwords never receive this exception. Once the bar shows the
+engine's answer for the open word, an exact loanword the bar does not show is not
+applied; a commit that comes before the answer has no bar to check against, so the
+loanword applies there and takes the place beside the literal.
 
 Other input keeps literal-first ordering, quoting non-dictionary literals.
 Keeping a spelling (tapping the quoted literal) teaches the personal store an
@@ -53,6 +56,8 @@ when enabled, space commits the top correction instead of the literal only when
 the gate passes (`AutoInsertGate`). The gate reads the generator's own order, never
 the learned order the bar shows, so ranking can change what the bar offers but not
 what space commits; the chosen correction must still be one of the six offered.
+Space commits only the entry beside the literal, and only when it is the gate's
+choice.
 
 **The learned channel (source 12).** The learned roman-to-Bangla model
 (`translit.bin`, 3.6 MB) is one part of the model set; without it the rule-based

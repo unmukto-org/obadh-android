@@ -20,10 +20,14 @@ object ObadhBar {
         return out.toList()
     }
 
-    /** [shown] with the auto-insert [target] moved next to the literal, where space's choice sits. */
+    /**
+     * [shown] with the auto-insert [target] next to the literal, where space's choice sits. A
+     * target the answer did not show (an exact loanword committed before the answer) takes that
+     * place too, so space commits what the gate chose.
+     */
     fun typing(shown: List<String>, target: String?): List<String> =
-        if (target == null || target !in shown) shown
-        else listOf(shown.first(), target) + shown.drop(1).filter { it != target }
+        if (target == null) shown
+        else (listOf(shown.first(), target) + shown.drop(1).filter { it != target }).take(TYPING_SLOTS)
 }
 
 /**

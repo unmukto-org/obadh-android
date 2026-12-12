@@ -52,6 +52,10 @@ object AutoInsertGate {
      * the learned order; [shown] is what the bar offers, which must include the target. An exact
      * English loanword replaces even with auto-insert off; anything else needs [autoInsert], an
      * unprotected literal and [shouldAutoInsert].
+     *
+     * [beforeAnswer]: the commit arrived before the bar showed the engine's answer for the open
+     * word, so there is no bar to check an exact loanword against and it applies as on iOS. Once
+     * the bar shows the answer, no target it does not show is applied.
      */
     fun resolve(
         keys: String,
@@ -60,12 +64,13 @@ object AutoInsertGate {
         shown: Collection<String>,
         autoInsert: Boolean,
         literalFrequency: Long,
+        beforeAnswer: Boolean = false,
         isProtected: (String) -> Boolean,
     ): String? {
         val loanword = gate.firstOrNull {
             it.source == DetailedCorrection.Source.ENGLISH_LOANWORD_EXACT && it.romanRepairCost == 0 && it.text.isNotEmpty()
         }
-        if (loanword != null) return loanword.text.takeIf { it != literal }
+        if (loanword != null) return loanword.text.takeIf { it != literal && (beforeAnswer || it in shown) }
         if (!autoInsert || !allowsCorrection(keys) || isProtected(literal)) return null
         val top = gate.firstOrNull { it.text != literal } ?: return null
         if (!shouldAutoInsert(literalFrequency, top, isProtected(top.text))) return null

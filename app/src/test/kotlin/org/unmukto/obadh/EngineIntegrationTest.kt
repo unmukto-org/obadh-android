@@ -58,6 +58,25 @@ class EngineIntegrationTest {
         }
     }
 
+    /** Exact loanwords are on the bar once it shows the answer, and apply at a commit that comes before it. */
+    @Test fun exactLoanwordsAreOnTheBarTheyCommitFrom() {
+        val model = RealEngine.requireModel()
+        ObadhSession(model, null).use { session ->
+            mapOf("bus" to "বাস", "computer" to "কম্পিউটার", "office" to "অফিস", "okay" to "ওকে", "amazon" to "অ্যামাজন",
+                "widget" to "উইজেট", "workflow" to "ওয়ার্কফ্লো").forEach { (keys, word) ->
+                val literal = ObadhKeys.literal(keys)
+                val ranking = session.rank("", keys, now, ObadhSession.MAX_LIST)
+                val shown = ObadhBar.shown(literal, ranking.items.map { it.text })
+                assertTrue("$keys $shown", word in shown)
+                for (beforeAnswer in listOf(false, true)) {
+                    val target = AutoInsertGate.resolve(keys, literal, ranking.gate!!, shown, false, model.frequency(literal), beforeAnswer) { false }
+                    assertEquals("$keys $beforeAnswer", word, target)
+                    assertEquals(word, ObadhBar.typing(shown, target)[1])
+                }
+            }
+        }
+    }
+
     @Test fun nextWordsFollowContextAndPersonalLearning() {
         val model = RealEngine.requireModel()
         ObadhPersonal().use { personal ->

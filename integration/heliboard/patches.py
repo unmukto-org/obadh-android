@@ -83,9 +83,9 @@ def apply(main, replace):
         '            : obadhTablet && (isLandscape || res.getConfiguration().smallestScreenWidthDp >= 768));')
     word = base / 'latin/WordComposer.java'
     replace(word, '    private String mCombiningSpec;',
-        '    private boolean mObadhEditingFragment;\n    public boolean isObadhEditingFragment() { return mObadhEditingFragment; }\n    public void markObadhEditingFragment() { mObadhEditingFragment = true; }\n    private long mObadhGeneration;\n    public long getObadhGeneration() { return mObadhGeneration; }\n    private String mObadhRoman = "";\n    public String getObadhRoman() { return mObadhRoman; }\n    private String mObadhCommitted = "";\n    public String getObadhCommitted() { return mObadhCommitted; }\n    public void setObadhCommitted(final String committed) { mObadhCommitted = committed; }\n    public boolean isObadh() { return "bn_obadh".equals(mCombiningSpec); }\n    private String mCombiningSpec;')
+        '    private boolean mObadhEditingFragment;\n    public boolean isObadhEditingFragment() { return mObadhEditingFragment; }\n    public void markObadhEditingFragment() { mObadhEditingFragment = true; }\n    private long mObadhGeneration;\n    public long getObadhGeneration() { return mObadhGeneration; }\n    private String mObadhRoman = "";\n    public String getObadhRoman() { return mObadhRoman; }\n    private String mObadhCommitted = "";\n    public String getObadhCommitted() { return mObadhCommitted; }\n    public void setObadhCommitted(final String committed) { mObadhCommitted = committed; }\n    private boolean mObadhBeforeAnswer;\n    public boolean isObadhBeforeAnswer() { return mObadhBeforeAnswer; }\n    public void setObadhBeforeAnswer(final boolean beforeAnswer) { mObadhBeforeAnswer = beforeAnswer; }\n    public boolean isObadh() { return "bn_obadh".equals(mCombiningSpec); }\n    private String mCombiningSpec;')
     replace(word, '    private WordComposer(WordComposer other) {\n        mEvents = null;',
-        '    private WordComposer(WordComposer other) {\n        mObadhEditingFragment = other.mObadhEditingFragment;\n        mObadhGeneration = other.mObadhGeneration;\n        mObadhRoman = other.mObadhRoman;\n        mObadhCommitted = other.mObadhCommitted;\n        mCombiningSpec = other.mCombiningSpec;\n        mEvents = null;')
+        '    private WordComposer(WordComposer other) {\n        mObadhEditingFragment = other.mObadhEditingFragment;\n        mObadhGeneration = other.mObadhGeneration;\n        mObadhRoman = other.mObadhRoman;\n        mObadhCommitted = other.mObadhCommitted;\n        mObadhBeforeAnswer = other.mObadhBeforeAnswer;\n        mCombiningSpec = other.mCombiningSpec;\n        mEvents = null;')
     replace(word, '    public void reset() {', '    public void reset() {\n        mObadhEditingFragment = false;')
     replace(word, '        int oldSize = mCodePointSize;',
         '        mObadhGeneration++;\n        mObadhRoman = mCombinerChain.getObadhRoman();\n        int oldSize = mCodePointSize;')
@@ -300,9 +300,11 @@ def apply(main, replace):
     replace(logic, '            performUpdateSuggestionStripSync(settingsValues, SuggestedWords.INPUT_STYLE_TYPING);',
         '            mObadhCommitQuery = true;\n'
         '            mWordComposer.setObadhCommitted(obadhCommittedBefore());\n'
+        '            // Has the bar shown the engine\'s answer for this open word? If not, the commit comes before it.\n'
+        '            mWordComposer.setObadhBeforeAnswer(mSuggestedWords.mObadhGeneration != mWordComposer.getObadhGeneration());\n'
         '            mObadhSuggestionRequest.incrementAndGet();\n'
         '            try { performUpdateSuggestionStripSync(settingsValues, SuggestedWords.INPUT_STYLE_TYPING); }\n'
-        '            finally { mObadhCommitQuery = false; }')
+        '            finally { mObadhCommitQuery = false; mWordComposer.setObadhBeforeAnswer(false); }')
     replace(emoji, 'import kotlin.properties.Delegates',
         'import androidx.lifecycle.lifecycleScope\nimport kotlinx.coroutines.launch\nimport kotlinx.coroutines.withContext\nimport kotlin.properties.Delegates')
     replace(emoji, '    private var firstSearchDone = false',
