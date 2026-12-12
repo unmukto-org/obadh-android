@@ -313,6 +313,22 @@ def apply(main, replace):
         '            return;\n'
         '        }\n'
         '        final AsyncResultHolder<SuggestedWords> holder = new AsyncResultHolder<>("Suggest");')
+    # Key input waits for a glide's word that is still being decoded (InputLogic-obadh.java.txt).
+    replace(logic, '        mInputLogicHandler.updateTailBatchInput(batchPointers, mAutoCommitSequenceNumber);\n',
+        '        obadhGlideLifted();\n        mInputLogicHandler.updateTailBatchInput(batchPointers, mAutoCommitSequenceNumber);\n')
+    replace(logic, '        mInputLogicHandler.reset();\n        mConnection.requestCursorUpdates(true, true);',
+        '        mInputLogicHandler.reset();\n        obadhForgetGlides();\n        mConnection.requestCursorUpdates(true, true);')
+    replace(logic, '        mInputLogicHandler.reset();\n        mSpaceState = SpaceState.NONE;\n    }',
+        '        mInputLogicHandler.reset();\n        obadhForgetGlides();\n        mSpaceState = SpaceState.NONE;\n    }')
+    replace(ime, '                    latinIme.onTailBatchInputResultShown(suggestedWords);\n',
+        '                    latinIme.onTailBatchInputResultShown(suggestedWords);\n'
+        '                    latinIme.mInputLogic.obadhGlideShown();\n')
+    replace(ime, '    public void onEvent(@NonNull final Event event) {\n',
+        '    public void onEvent(@NonNull final Event event) {\n'
+        '        if (mInputLogic.obadhAfterGlide(() -> onEvent(event))) return;\n')
+    replace(ime, '    public void onTextInput(@Nullable String rawText) {\n        if (rawText == null) return;\n',
+        '    public void onTextInput(@Nullable String rawText) {\n        if (rawText == null) return;\n'
+        '        if (mInputLogic.obadhAfterGlide(() -> onTextInput(rawText))) return;\n')
     # A typed Obadh word is asked once more at its commit; a glided word keeps the tail batch's answer
     # (the engine does not rank glides), so its commit never waits on a second decode of the gesture.
     replace(logic, '        if (handler.hasPendingUpdateSuggestions()) {',

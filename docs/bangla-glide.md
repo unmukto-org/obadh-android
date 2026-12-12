@@ -26,8 +26,10 @@ words ending in a dependent vowel sign receive the same automatic word separatio
 as words ending in letters. Tap → glide and glide → tap transitions both preserve
 word boundaries, including across language changes. A letter right after a glided
 word starts the next word: the glided word commits first, as it does for any other
-key. The decoder's word is the one that commits; a space after it does not decode
-the gesture again.
+key. A key that comes while a glide's word is still being decoded waits for that
+word and runs right after it, in order, so a quick tap never replaces the glided
+word or is replaced by it, in either language. The decoder's word is the one that
+commits; a space after it does not decode the gesture again.
 
 Tap transliteration, correction, personal learning, prediction and field policy
 remain in Obadh's engine C ABI. The adapter returns no tap candidates.
@@ -89,7 +91,8 @@ decoder stays a separately downloaded optional component.
 Run `ANDROID_SERIAL=emulator-5554 python3 scripts/test-bangla-glide.py` after
 installing debug and enabling Swipe typing. It checks the asset using the actual
 native dictionary, real continuous touch paths, Bengali-only candidates, aliases,
-word spacing, tap/glide transitions, punctuation, whole-word backspace, bilingual
+word spacing, tap/glide transitions (including taps that come before a glided word
+is decoded), punctuation, whole-word backspace, bilingual
 globe/space switching, protected fields, incognito, one-handed/floating layouts,
 phone/tablet portrait/landscape geometry and unchanged English decoding. It
 restores the viewport and canonical native configuration, and uses the existing QA
