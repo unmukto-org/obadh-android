@@ -15,9 +15,17 @@ class PersonalFiles(private val dir: File) {
     private val marker = File(dir, "obadh-personal.clear")
     private val asidePrefix = "${store.name}.unreadable-"
 
-    /** The clear marker, 0 before anything was ever cleared. */
-    @Synchronized fun readMarker(): Long =
-        runCatching { marker.readText().trim().toLong() }.getOrDefault(0L).coerceAtLeast(0L)
+    /**
+     * The clear marker, 0 before anything was ever cleared. A marker that exists but does not
+     * read as one throws: taking it for 0 would let learning saved before a clear import again,
+     * and a clear raised from it would write a marker below the one already given.
+     */
+    @Synchronized fun readMarker(): Long {
+        if (!marker.exists()) return 0L
+        val value = marker.readText().trim().toLongOrNull()
+        check(value != null && value > 0) { "The clear marker does not read" }
+        return value
+    }
 
     /** Raise the marker above both its stored value and [atLeast]; returns the new marker. */
     @Synchronized fun raiseMarker(atLeast: Long = 0L): Long {
@@ -45,7 +53,7 @@ class PersonalFiles(private val dir: File) {
 
     /** Delete the copies kept apart before the clear [marker]: a clear removes them too. */
     fun dropKeptAside(marker: Long) {
-        keptAside().filter { (it.name.removePrefix(asidePrefix).substringBefore('-', "").toLongOrNull() ?: 0L) < marker }
+        keptAside().orEmpty().filter { (it.name.removePrefix(asidePrefix).substringBefore('-', "").toLongOrNull() ?: 0L) < marker }
             .forEach { it.delete() }
     }
 
@@ -57,14 +65,22 @@ class PersonalFiles(private val dir: File) {
         for (suffix in listOf("", ".bak", ".new")) File(dir, "personal-autosuggest.bin$suffix").delete()
     }
 
-    /** The store, every copy kept apart and a write a crash left behind. */
+    /**
+     * Delete the store, every copy kept apart and a write a crash left behind. True only when
+     * none of them is left: a clear that leaves learning on disk is not reported as done.
+     */
     fun deleteAll(): Boolean {
-        keptAside().forEach { it.delete() }
-        File(dir, ".${store.name}.tmp").delete()
-        return !store.exists() || store.delete()
+        val kept = keptAside() ?: return false
+        val all = kept + File(dir, ".${store.name}.tmp") + store
+        all.forEach { it.delete() }
+        return all.none { it.exists() }
     }
 
-    private fun keptAside() = dir.listFiles { f -> f.name.startsWith(asidePrefix) }.orEmpty().toList()
+    /** The copies kept apart; null when the directory exists but cannot be listed. */
+    private fun keptAside(): List<File>? {
+        if (!dir.exists()) return emptyList()
+        return dir.listFiles { f -> f.name.startsWith(asidePrefix) }?.toList()
+    }
 
     private fun replace(target: File, bytes: ByteArray) {
         dir.mkdirs()

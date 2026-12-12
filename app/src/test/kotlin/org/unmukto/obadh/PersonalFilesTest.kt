@@ -54,6 +54,38 @@ class PersonalFilesTest {
         assertEquals(listOf("obadh-personal.clear"), names())
     }
 
+    @Test fun aDeleteThatLeavesLearningBehindIsNotReportedAsDone() {
+        // A non-empty directory under each name stands in for a file the disk refuses to delete.
+        for (name in listOf("obadh-personal.bin", "obadh-personal.bin.unreadable-1-100", ".obadh-personal.bin.tmp")) {
+            dir.listFiles().orEmpty().forEach { it.deleteRecursively() }
+            files.write(store)
+            File(dir, name).apply { if (name == "obadh-personal.bin") delete(); mkdirs() }
+            File(dir, "$name/held").writeBytes(store)
+            assertFalse(name, files.deleteAll())
+            assertTrue(name, File(dir, name).exists())
+        }
+    }
+
+    @Test fun aMarkerThatDoesNotReadFailsTheClear() = runBlocking {
+        val marker = File(dir, "obadh-personal.clear")
+        for (content in listOf("", "x", "0", "-3", "12a")) {
+            marker.writeText(content)
+            assertTrue(content, runCatching { files.readMarker() }.isFailure)
+            // Never raised from 0 to 1: the clear fails, and the marker is left as it was.
+            assertTrue(content, KeyboardDataCommands.raiseClearMarker(dir).isFailure)
+            assertEquals(content, marker.readText())
+        }
+        marker.delete()
+        marker.mkdirs() // a marker that cannot be read at all
+        assertTrue(runCatching { files.readMarker() }.isFailure)
+        assertTrue(KeyboardDataCommands.raiseClearMarker(dir).isFailure)
+        marker.delete()
+        assertEquals(0L, files.readMarker())
+        assertEquals(1L, KeyboardDataCommands.raiseClearMarker(dir).getOrThrow())
+        marker.writeText("7\n")
+        assertEquals(7L, files.readMarker())
+    }
+
     @Test fun theEarlierFormatGoesWithItsAtomicFileSiblings() {
         for (name in listOf("personal-autosuggest.bin", "personal-autosuggest.bin.bak", "personal-autosuggest.bin.new"))
             File(dir, name).writeBytes(store)
