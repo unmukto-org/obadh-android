@@ -3,7 +3,10 @@ package helium314.keyboard.event
 
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
 import org.junit.Test
+import org.unmukto.obadh.engine.EngineInfo
+import org.unmukto.obadh.engine.ObadhKeys
 
 class ObadhCombinerTest {
     private fun key(code: Int) = Event.createSoftwareKeypressEvent(code, 0, 0, 0, false)
@@ -96,5 +99,30 @@ class ObadhCombinerTest {
         val combiner = ObadhCombiner { it }
         val event = key('`'.code)
         assertSame(event, combiner.processEvent(arrayListOf(), event))
+    }
+
+    /** On the host build of the bridge: a word past the engine's key bound keeps growing and commits. */
+    @Test fun aWordPastTheEngineBoundIsNeverLost() {
+        val loaded = runCatching { EngineInfo.abiVersion() == EngineInfo.ABI_VERSION }.getOrDefault(false)
+        if (!loaded && System.getenv("OBADH_REQUIRE_ENGINE") == "1") fail("The host bridge library is required (OBADH_REQUIRE_ENGINE=1)")
+        assumeTrue("The host bridge library absent", loaded)
+        for (letters in listOf(65, 100, 300)) {
+            val keys = "ha".repeat(letters / 2) + "h".repeat(letters % 2)
+            val combiner = ObadhCombiner()
+            type(combiner, keys)
+            val preview = combiner.combiningStateFeedback.toString()
+            assertEquals(letters.toString(), ObadhKeys.literal(keys), preview)
+            assertTrue(preview.length > ObadhKeys.literal(keys.take(64)).length)
+            val space = key(' '.code)
+            assertEquals(preview, combiner.processEvent(arrayListOf(), space).textToCommit.toString())
+        }
+        // Backspace back under the bound: the preview is the shorter word's literal again.
+        val combiner = ObadhCombiner()
+        type(combiner, "ha".repeat(33))
+        repeat(3) { assertTrue(combiner.processEvent(arrayListOf(), key(KeyCode.DELETE)).isConsumed) }
+        assertEquals(63, combiner.romanInput.length)
+        assertTrue(ObadhKeys.withinBound(combiner.romanInput))
+        assertEquals(ObadhKeys.literal(combiner.romanInput), combiner.combiningStateFeedback.toString())
+        assertEquals("হা".repeat(31) + ObadhKeys.literal("h"), combiner.combiningStateFeedback.toString())
     }
 }

@@ -310,10 +310,14 @@ object NativeObadhFeatures : ObadhExtension {
         var target: String? = null
         if (typedInfo != null) {
             entries += typedInfo
-            val composing = keys.isNotEmpty() && !composer.isResumed && !composer.isObadhEditingFragment
+            val open = keys.isNotEmpty() && !composer.isResumed && !composer.isObadhEditingFragment
+            val composing = open && ObadhKeys.withinBound(keys)
             if (model != null && session != null) {
                 if (composer.isObadhEditingFragment) {
                     // Mid-word phonetic edits own only their inserted fragment; never replace the surrounding word.
+                } else if (open && !composing) {
+                    // Past the engine's bound the word keeps its literal (ObadhKeys.literal) and gets no
+                    // rank, correction or emoji: the bar shows what was typed and space commits it.
                 } else if (composing) {
                     val ranking = rank(session, before, keys)
                     val shown = ObadhBar.shown(typed, ranking.items.map { it.text })

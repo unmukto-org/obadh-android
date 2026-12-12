@@ -16,7 +16,9 @@ document records what the Android port does and where it differs.
 ## The suggestion flow
 
 The inline composition is the deterministic transliteration of the keys
-(`obadh_transliterate_keys`). One background `obadh_session_rank` query on the
+(`obadh_transliterate_keys`). Past the engine's key bound (64 letters or 256 bytes)
+the word takes its literal from `obadh_transliterate` after the same key preparation,
+with no rank, correction or emoji, so a long word is never lost. One background `obadh_session_rank` query on the
 worker, for the committed text before the open word and the keys, supplies both
 lists the bar needs: the candidates in the learned order (obadh-lm and the ranker
 reorder the generator's candidates for this context), and the generator's own list

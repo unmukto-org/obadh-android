@@ -10,7 +10,7 @@ device, and the remainder is listed honestly in [KNOWN-ISSUES.md](../KNOWN-ISSUE
 OBADH_REQUIRE_ENGINE=1 ./gradlew :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest
 ```
 
-They are plain JVM tests: no emulator, no device, no Robolectric. 126 tests across the
+They are plain JVM tests: no emulator, no device, no Robolectric. 130 tests across the
 three modules. The real-engine tests load the host build of the bridge and the fetched
 models; without them they skip, and with `OBADH_REQUIRE_ENGINE=1` (CI) they fail instead.
 
@@ -20,6 +20,7 @@ models; without them they skip, and with `OBADH_REQUIRE_ENGINE=1` (CI) they fail
 | `EngineIntegrationTest` | 8 | On the **real engine**: every model part opens and the ranker binds; the model set's fingerprint and the iOS calibration cases at space; rank's learned order and gate section against `obadh_model_detailed`; next words with and without the personal store, and session sync; undo unlearning once and protecting the literal; the clear marker with the store's files (older snapshots import empty, newer ones are refused, unreadable files are kept apart); word and phrase emoji; the keys literal without a model |
 | `TypingCasesTest` | 3 | The engine's shared typing cases (vendored from obadh_engine v1.0.0 in `src/test/resources/typing-cases`) through Android's policies: 58 cases apply, the rest are skipped by named reason (other platforms' field options, smileys, keys Android handles natively); every literal and every recorded engine answer is checked against this build |
 | `EmojiStoresTest` | 5 | Against the **real panel artifacts**: the catalog and English search, skin-tone grouping, Bangla search (exact, prefix, miss, fuzzy), recents eviction, variant preferences |
+| `ObadhKeysTest` (`:engine`) | 3 | On the host bridge: the engine's key bound, the same literal from the keys call and the unbounded transliterator, and words of 65, 100 and 300 letters keeping their text |
 | `PackedRecordsTest` (`:engine`) | 7 | Decoding every packed record of C ABI 4, sentinels and truncation included |
 | `ObadhContextTest` (`:keyboard`) | 2 | The text before the cursor: the 512-character window never starts inside a word or a surrogate pair, and the open word is left out |
 
@@ -65,8 +66,9 @@ settings unchanged. Learning and clipboard tests create local fixtures; use a
 development emulator and clear those fixtures through the app's Privacy/Clipboard
 controls afterward. Debug tooling is entirely excluded from the release APK.
 
-Eight native combiner checks (`:keyboard`) verify the seam,
-including Roman snapshots retained across boundary flushes. One palette test checks WCAG 4.5:1 label contrast for the system light/dark themes.
+Nine native combiner checks (`:keyboard`) verify the seam,
+including Roman snapshots retained across boundary flushes and, on the host bridge, a word past
+the engine's 64-letter key bound that keeps growing, commits, and returns under the bound on backspace. One palette test checks WCAG 4.5:1 label contrast for the system light/dark themes.
 Three catalog checks cover fixed reference RGB values, immutable theme IDs, 25 light/28 dark
 gradient counts, monotonic stops, numerical meshes and measured key opacity.
 
