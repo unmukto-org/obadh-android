@@ -308,8 +308,10 @@ def apply(main, replace):
         '            return;\n'
         '        }\n'
         '        final AsyncResultHolder<SuggestedWords> holder = new AsyncResultHolder<>("Suggest");')
+    # A typed Obadh word is asked once more at its commit; a glided word keeps the tail batch's answer
+    # (the engine does not rank glides), so its commit never waits on a second decode of the gesture.
     replace(logic, '        if (handler.hasPendingUpdateSuggestions()) {',
-        '        if (handler.hasPendingUpdateSuggestions() || mWordComposer.isObadh()) {')
+        '        if (handler.hasPendingUpdateSuggestions() || (mWordComposer.isObadh() && !mWordComposer.isBatchMode())) {')
     replace(logic, '            performUpdateSuggestionStripSync(settingsValues, SuggestedWords.INPUT_STYLE_TYPING);',
         '            mObadhCommitQuery = true;\n'
         '            mWordComposer.setObadhCommitted(obadhCommittedBefore(settingsValues));\n'

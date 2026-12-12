@@ -75,7 +75,8 @@ learning or a cursor move. The word before a space is read for a text shortcut o
 where shortcuts can expand (`shortcutsApply`), never in a password field. All these
 reads go through one method, which debug builds count for the probe. A 32-entry cache of rank answers, keyed by context and keys, lets
 the commit-time query reuse the answer the bar was built from, so fast typing
-cannot commit a stale loanword or correction. The commit hook passes the commit
+cannot commit a stale loanword or correction. A glided word is not asked again at its
+commit: the engine does not rank glides, and the decoder's word is the answer. The commit hook passes the commit
 type and the text before the committed word, and learning runs on the worker. With
 learning off or in incognito, rank, sync and next words use a session without the
 store, cached apart from the learning session's answers: such a field keeps its
