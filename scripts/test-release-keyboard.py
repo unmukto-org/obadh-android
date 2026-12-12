@@ -44,12 +44,16 @@ def start(language, types):
             break
     else:
         raise AssertionError('Updated Obadh IME did not finish binding to the recipient editor')
-    x, y = KEYS['32']
-    n.shell('input', 'swipe', x, y, x, y, 800)
-    prefix = 'বাংলা' if language == 'bn' else 'English'
-    label = next(x.get('text') for x in m.nodes() if x.get('text', '').startswith(prefix))
-    m.tap(label)
-    n.screen()
+    # Holding the space bar moves the cursor, so the language comes from the globe key: a test
+    # letter shows which language is active, and backspace takes it out again.
+    for _ in range(2):
+        tap_key(ord('a'))
+        bangla = any('\u0980' <= c <= '\u09ff' for c in editor().get('text', ''))
+        tap_key(-7)
+        if bangla == (language == 'bn'):
+            return
+        tap_key(-227)
+    raise AssertionError('Could not switch the keyboard to ' + language)
 
 
 def glide(roman):
