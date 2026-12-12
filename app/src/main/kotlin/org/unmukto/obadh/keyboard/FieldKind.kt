@@ -13,6 +13,16 @@ enum class FieldKind(val forcesEnglish: Boolean = false) {
     PHONE;
 
     companion object {
+        /** Typed as is: passwords, numbers and phones always; emails and URLs with smart fields on. */
+        fun literal(inputType: Int, smartFields: Boolean): Boolean {
+            val field = ofInputType(inputType)
+            return field == PASSWORD || field == NUMBER || field == PHONE || (smartFields && field.forcesEnglish)
+        }
+
+        /** The engine may read the text before the cursor: Bangla, in a field that is not literal. */
+        fun readsContext(language: String, inputType: Int, smartFields: Boolean) =
+            language == "bn" && !literal(inputType, smartFields)
+
         fun ofInputType(type: Int): FieldKind {
             val variation = type and InputType.TYPE_MASK_VARIATION
             return when (type and InputType.TYPE_MASK_CLASS) {

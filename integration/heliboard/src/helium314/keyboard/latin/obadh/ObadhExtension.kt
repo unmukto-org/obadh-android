@@ -35,8 +35,10 @@ interface ObadhExtension {
     fun reverted(typed: String, committed: String, settings: SettingsValues) {}
     fun inputViewStarted() {}
     fun startInput()
+    /** Obadh reads the text before the cursor in this field (never a password field). */
+    fun readsContext(settings: SettingsValues): Boolean = false
     /** The text before the cursor changed other than by typing: a new field, or a cursor move. */
-    fun textBeforeCursorChanged(before: String) {}
+    fun textBeforeCursorChanged(before: String, settings: SettingsValues) {}
     fun shortcut(trigger: String, settings: SettingsValues): String?
     fun emojiSearch(query: String): List<String>
     fun combiningSpec(spec: String?, settings: SettingsValues): String
