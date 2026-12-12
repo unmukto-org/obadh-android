@@ -324,7 +324,7 @@ object NativeObadhFeatures : ObadhExtension {
                     val literalFrequency = model.frequency(typed)
                     if (!composer.isCursorFrontOrMiddleOfComposingWord) {
                         target = AutoInsertGate.resolve(keys, typed, ranking.gate.orEmpty(), shown,
-                            options.autoInsert, literalFrequency, ::isProtected)
+                            options.autoInsert, literalFrequency, composer.isObadhBeforeAnswer, ::isProtected)
                     }
                     typedInfo.mObadhLiteral = target != null || literalFrequency == 0L
                     ObadhBar.typing(shown, target).drop(1).forEach { entries += info(it, Info.KIND_CORRECTION) }
@@ -343,7 +343,9 @@ object NativeObadhFeatures : ObadhExtension {
             entries += wordEmoji(before, wordOpen = false)
         }
         Timings.record(if (typed.isEmpty()) "next" else "typing", started)
-        return SuggestedWords(entries, null, typedInfo, target == null, target != null, false,
+        // Space commits the entry beside the literal: only ever the gate's target.
+        val autoCorrects = target != null && entries.getOrNull(1)?.mWord == target
+        return SuggestedWords(entries, null, typedInfo, !autoCorrects, autoCorrects, false,
             if (typed.isEmpty()) SuggestedWords.INPUT_STYLE_PREDICTION else inputStyle, sequence).apply {
                 mObadhGeneration = composer.obadhGeneration
             }

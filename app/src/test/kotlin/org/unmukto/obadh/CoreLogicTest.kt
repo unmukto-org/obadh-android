@@ -75,8 +75,34 @@ class CoreLogicTest {
             correction("কম্পিউটার", DetailedCorrection.Source.ENGLISH_LOANWORD_EXACT, repair = 0),
             correction("কম্পুটের", DetailedCorrection.Source.EDIT_DISTANCE, edit = 1),
         )
-        assertEquals("কম্পিউটার", AutoInsertGate.resolve("computer", "কম্পুটের", gate, emptyList(), false, 0) { true })
-        assertNull(AutoInsertGate.resolve("computer", "কম্পিউটার", gate, emptyList(), true, 0) { false })
+        val shown = listOf("কম্পুটের", "কম্পিউটার")
+        assertEquals("কম্পিউটার", AutoInsertGate.resolve("computer", "কম্পুটের", gate, shown, false, 0) { true })
+        assertNull(AutoInsertGate.resolve("computer", "কম্পিউটার", gate, shown, true, 0) { false })
+    }
+
+    @Test fun onceTheBarShowsTheAnswerATargetItDoesNotShowIsNeverApplied() {
+        val loanword = listOf(correction("বাস", DetailedCorrection.Source.ENGLISH_LOANWORD_EXACT, repair = 0))
+        val shown = listOf("বুস", "বুঝ", "বস")
+        assertNull(AutoInsertGate.resolve("bus", "বুস", loanword, shown, true, 15) { false })
+        assertEquals("বাস", AutoInsertGate.resolve("bus", "বুস", loanword, shown + "বাস", true, 15) { false })
+        val gate = listOf(correction("ভালো", DetailedCorrection.Source.TRANSLITERATION, confidence = 944))
+        assertNull(AutoInsertGate.resolve("valo", "ভাল", gate, listOf("ভাল", "ভলো"), true, 7005) { false })
+        // Space commits the entry beside the literal, and that is only ever the target.
+        assertEquals(shown, ObadhBar.typing(shown, null))
+    }
+
+    @Test fun aLoanwordCommittedBeforeTheAnswerStillApplies() {
+        // No bar has shown the answer for the open word: the exact loanword is not checked against one.
+        val loanword = listOf(correction("বাস", DetailedCorrection.Source.ENGLISH_LOANWORD_EXACT, repair = 0))
+        val shown = listOf("বুস", "বুঝ", "বস", "বুশ", "বসু", "বুসে")
+        assertEquals("বাস", AutoInsertGate.resolve("bus", "বুস", loanword, shown, true, 15, beforeAnswer = true) { false })
+        assertEquals("বাস", AutoInsertGate.resolve("bus", "বুস", loanword, shown, false, 15, beforeAnswer = true) { true })
+        // The bar puts it where space commits, six entries still.
+        assertEquals(listOf("বুস", "বাস", "বুঝ", "বস", "বুশ", "বসু"), ObadhBar.typing(shown, "বাস"))
+        // The ordinary gate keeps its rule before the answer: its target must be on the bar computed at the commit.
+        val gate = listOf(correction("ভালো", DetailedCorrection.Source.TRANSLITERATION, confidence = 944))
+        assertNull(AutoInsertGate.resolve("valo", "ভাল", gate, listOf("ভাল", "ভলো"), true, 7005, beforeAnswer = true) { false })
+        assertEquals("ভালো", AutoInsertGate.resolve("valo", "ভাল", gate, listOf("ভাল", "ভালো"), true, 7005, beforeAnswer = true) { false })
     }
 
     @Test fun barShowsLiteralThenLearnedOrderWithTheTargetBesideIt() {

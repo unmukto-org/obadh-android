@@ -81,7 +81,8 @@ class TypingCasesTest {
         }
 
         fun answer() {
-            target = AutoInsertGate.resolve(keys, literal(keys), gate(keys), offered(keys), autoReplace, literalFrequency(keys), ::isProtected)
+            target = AutoInsertGate.resolve(keys, literal(keys), gate(keys), offered(keys), autoReplace, literalFrequency(keys),
+                isProtected = ::isProtected)
         }
 
         fun commit(chosen: String, type: Int) {
