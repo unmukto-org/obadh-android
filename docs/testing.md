@@ -243,6 +243,20 @@ grows with the length of the keys, about 1.1 ms per key on the M3 Max host itsel
 pays more. The keyboard calls rank once per keystroke and keeps the last 32 answers.
 After the typing, the release keyboard process holds 92 to 94 MB (PSS, two runs).
 
+## Main-thread time at a commit
+
+```sh
+ANDROID_SERIAL=emulator-5554 python3 scripts/measure-commit-latency.py [--rounds 30]
+```
+
+The debug probe replays timed touches on the key view and logs how long the main thread
+took over each one. Each round types fast in a fresh Bangla field: letters 45 ms apart and
+space 20 ms after the last one, before the bar has the open word's answer, so the commit
+asks the engine and waits for it; and two glides, each started 600 ms after the last tap
+(HeliBoard reads a stroke that starts sooner after fast typing as a tap) and followed 30 ms
+after the lift by space or the next word's first letter. The script also reports how many
+rounds left the text as typed. Swipe typing must be installed.
+
 ## What is not covered
 
 - Physical devices, vendor fonts/insets, Android 17 runtime and diverse third-party
