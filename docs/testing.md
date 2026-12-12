@@ -10,7 +10,7 @@ device, and the remainder is listed honestly in [KNOWN-ISSUES.md](../KNOWN-ISSUE
 OBADH_REQUIRE_ENGINE=1 ./gradlew :app:testDebugUnitTest :engine:testDebugUnitTest :keyboard:testDebugUnitTest
 ```
 
-They are plain JVM tests: no emulator, no device, no Robolectric. 144 tests across the
+They are plain JVM tests: no emulator, no device, no Robolectric. 127 tests across the
 three modules. The real-engine tests load the host build of the bridge and the fetched
 models; without them they skip, and with `OBADH_REQUIRE_ENGINE=1` (CI) they fail instead.
 
@@ -22,7 +22,6 @@ models; without them they skip, and with `OBADH_REQUIRE_ENGINE=1` (CI) they fail
 | `EmojiStoresTest` | 5 | Against the **real panel artifacts**: the catalog and English search, skin-tone grouping, Bangla search (exact, prefix, miss, fuzzy), recents eviction, variant preferences |
 | `PackedRecordsTest` (`:engine`) | 7 | Decoding every packed record of C ABI 4, sentinels and truncation included |
 | `ObadhContextTest` (`:keyboard`) | 2 | The text before the cursor: the 512-character window never starts inside a word or a surrogate pair, and the open word is left out |
-| `KeyboardLayoutTest` | 17 | Family selection from smallest width; row structure per family; Tab and Caps Lock only where the family has them; the compact home row; the extended number row and pages that never resize; one backspace and one return per page; command-row structure; the unchanged phone layout; secondary glyphs; the number pad's digits and its lack of a language key; and the landscape rules |
 
 `EmojiStoresTest` needs the panel artifacts: run `python3 scripts/fetch-models.py`
 first. If they are absent it skips rather than fails.
@@ -69,8 +68,7 @@ controls afterward. Debug tooling is entirely excluded from the release APK.
 Eight native combiner checks (`:keyboard`) verify the seam,
 including Roman snapshots retained across boundary flushes. One palette test checks WCAG 4.5:1 label contrast for the system light/dark themes.
 Three catalog checks cover fixed reference RGB values, immutable theme IDs, 25 light/28 dark
-gradient counts, monotonic stops, numerical meshes and measured key opacity. Legacy canvas-layout
-checks below are reference coverage, not native screenshot comparisons.
+gradient counts, monotonic stops, numerical meshes and measured key opacity.
 
 ## Actual touch regressions
 
@@ -237,7 +235,6 @@ After the typing, the release keyboard process holds 92 to 94 MB (PSS, two runs)
   editors still need release validation. Emulated tablet configurations are measured;
   this is not a claim of physical tablet certification.
 - Handler timings describe the emulator, not a hardware touch-to-photon guarantee.
-- Legacy preview tests describe the previous canvas layout and are reference coverage.
 
 ## Native release packaging
 

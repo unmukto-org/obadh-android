@@ -31,7 +31,7 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
   deflates less (24.9 MB in the APK against 17.6 MB). Models stored on the device
   shrink by 1.4 MB. While typing, the keyboard process holds about 17 MB more
   memory (92 to 94 MB against 76 MB on the Android 15 emulator).
-- The unregistered keyboard service and its composer were removed.
+- The unregistered canvas keyboard (its service, composer and views) was removed.
 
 - Voice typing in Bangla, recognized on the phone. The microphone key used to hand
   over to the device's voice input method (Google, audio sent to a server, nothing on

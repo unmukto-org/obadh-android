@@ -7,34 +7,6 @@ import java.util.Locale
 enum class EmojiCategory {
     RECENTS, SMILEYS, PEOPLE, ANIMALS, FOOD, ACTIVITIES, TRAVEL, OBJECTS, SYMBOLS, FLAGS;
 
-    val label: String
-        get() = when (this) {
-            RECENTS -> "Recently Used"
-            SMILEYS -> "Smileys and People"
-            PEOPLE -> "People"
-            ANIMALS -> "Animals and Nature"
-            FOOD -> "Food and Drink"
-            ACTIVITIES -> "Activities"
-            TRAVEL -> "Travel and Places"
-            OBJECTS -> "Objects"
-            SYMBOLS -> "Symbols"
-            FLAGS -> "Flags"
-        }
-
-    /** Glyph shown on the category bar (system emoji font, no icon assets to ship). */
-    val glyph: String
-        get() = when (this) {
-            RECENTS -> "🕘"
-            SMILEYS, PEOPLE -> "🙂"
-            ANIMALS -> "🐾"
-            FOOD -> "🍴"
-            ACTIVITIES -> "⚽"
-            TRAVEL -> "🚗"
-            OBJECTS -> "💡"
-            SYMBOLS -> "❤"
-            FLAGS -> "🏳"
-        }
-
     companion object {
         /** People merge into Smileys, as in native keyboards. */
         val visible = listOf(RECENTS, SMILEYS, ANIMALS, FOOD, ACTIVITIES, TRAVEL, OBJECTS, SYMBOLS, FLAGS)

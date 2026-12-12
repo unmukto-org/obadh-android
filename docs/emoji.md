@@ -1,6 +1,6 @@
 # Emoji: suggestions, search, and the data pipeline
 
-The native emoji panel and search use `NativeObadhFeatures` for bilingual results and remembered variants; the panel/view details below (`EmojiPanelView`) are kept as reference. See [the native integration guide](heliboard-integration.md) for current ownership and validation.
+The native emoji panel and search use `NativeObadhFeatures` for bilingual results and remembered variants. See [the native integration guide](heliboard-integration.md) for ownership and validation.
 
 Bangla word emoji come from the engine's model set (`bn_emoji.bin`, a part of
 the obadh_engine 1.0.0 models). The panel's catalog and Bangla search index are the
@@ -45,36 +45,33 @@ loaded for this.
 
 ## The panel
 
-The emoji key opens a custom-drawn panel (`EmojiPanelView`): a horizontally
-flinging four-row grid of sections with recents first, a category bar that tracks
-the scroll position, ⌫ with the native-like repeat curve, and a search button.
-Long-pressing an emoji that has skin-tone variants opens a popup; dragging picks
-a tone, which is remembered per emoji and used everywhere (grid, search, ribbon).
+The emoji key opens the native host's panel: its grid, categories, recents and
+backspace are the host's own. Obadh adds skin tones from the catalog. Long-pressing
+an emoji lists its variants (`emojiVariants`), and the tone picked is remembered per
+emoji (`EmojiVariantPreferenceStore`) and shown wherever the emoji appears: the
+grid, search and the bar (`preferredEmoji`).
 
-- **Lazy catalog.** The ~1 MB catalog is decoded on the worker thread the first
-  time the panel opens and cached. The typing path never touches it.
-- **Device font.** Android versions lag Unicode, so every emoji is filtered with
-  `Paint.hasGlyph`; one the device cannot draw would render as a box.
-- **Cell size** scales with the grid's row height, so four rows fit the short
-  panel of a phone in landscape.
-- **Recents** are pure most-recently-used order, one screenful. A time-decayed
-  use count (half-life two weeks) decides only what *leaves* a full list, so a
-  weekly favourite survives a burst of one-off novelty (`EmojiRecentStore`).
+Recents and clipboard pins saved by Obadh 0.1 are merged into the host's lists once,
+on the first start (`NativeDataMigration`).
 
 ## Search
 
-The search button turns the panel into a field and one row of results, with the
-letter keyboard beneath it. English search is the catalog's token index with
-exact, prefix, substring and edit-distance matching and phrase boosts. Every
-term of a multi-word query must match, skin-tone variants are hidden unless the
-query mentions skin or tone, and results cap at 40.
+Emoji search, in the panel's search field and inline in the bar, asks Obadh first
+(`emojiSearch`) and takes up to 32 results:
 
-Bangla search types Roman and transliterates it into the field with the engine
-(`tq`/`qq` included), then searches `emoji-bn-search.bin`: exact and prefix, AND
-of terms, with a grapheme edit-distance fuzzy fallback against the closed keyword
-vocabulary. That index loads only when Bangla search is first used. The in-bar
-`EN`/`বাং` chip toggles the language for the session, and Settings › Search
-Language sets which one search opens in.
+- **Bangla script** searches `emoji-bn-search.bin`: exact and prefix, AND of terms,
+  with a grapheme edit-distance fuzzy fallback against the closed keyword vocabulary.
+- **Anything else** searches the catalog's English token index: exact, prefix,
+  substring and edit-distance matching with phrase boosts. Every term of a
+  multi-word query must match, and skin-tone variants are hidden unless the query
+  mentions skin or tone.
+- **Roman Bangla.** A Roman query with no English match is transliterated word by
+  word (`ObadhKeys.literal`) and searched in the Bangla index, so no language switch
+  is needed.
+
+The host's own emoji dictionaries add their results after Obadh's in the panel's
+search, and answer inline search only when Obadh finds nothing. Settings › Search
+Language sets the search field's input language.
 
 ## Verification
 

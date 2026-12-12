@@ -44,8 +44,8 @@ and the user has not reported back that the problem is gone.
 
 The current native host has measured Gboard comparisons for phone and tablet
 portrait/landscape in both system themes, recorded in
-[docs/gboard-parity.md](docs/gboard-parity.md). Legacy iPad-derived geometry is no
-longer registered. Physical tablet/vendor-inset verification remains outstanding.
+[docs/gboard-parity.md](docs/gboard-parity.md). Physical tablet/vendor-inset
+verification remains outstanding.
 
 **Acceptance:** repeat the automated measurement and touch checklist on physical
 phones/tablets, including cutouts and gesture/three-button navigation.
