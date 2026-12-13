@@ -39,6 +39,9 @@ interface ObadhExtension {
     fun readsContext(settings: SettingsValues): Boolean = false
     /** The text before the cursor changed other than by typing: a new field, or a cursor move. */
     fun textBeforeCursorChanged(before: String, settings: SettingsValues) {}
+    /** Warm the session used by the next-word query, without publishing a bar. */
+    fun prefetchNextWords(committed: String, settings: SettingsValues) {}
+    fun spaceSuggestionsShown(pressedAt: Long, releasedAt: Long) {}
     /** Text shortcuts can expand in this field: only then is the word before a space read for one. */
     fun shortcutsApply(settings: SettingsValues): Boolean = false
     fun shortcut(trigger: String, settings: SettingsValues): String?

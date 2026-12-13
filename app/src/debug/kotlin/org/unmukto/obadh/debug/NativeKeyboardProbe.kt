@@ -80,6 +80,7 @@ class NativeKeyboardProbeReceiver : BroadcastReceiver() {
         if (ime.currentInputEditorInfo == null) return
         val handler = Handler(Looper.getMainLooper())
         when (intent.getStringExtra("command")) {
+            "skip_space_prefetch" -> NativeObadhFeatures.debugSkipSpacePrefetch = intent.getBooleanExtra("skip", false)
             "engine_release_probe" -> {
                 val expectedVersion = intent.getStringExtra("version")
                 Thread({

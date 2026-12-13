@@ -303,6 +303,31 @@ candidate kept the expected text in all 30 rounds. Main missed the last word
 in all 30. Main-thread commit p99 was 7.66 and 8.00 ms on the candidate,
 and 13.21 and 12.05 ms on main, within the 16 ms commit budget in each run.
 
+#### Held-space predictions
+
+When the bar has settled the open Bangla word, pressing Space can prepare
+predictions for the text that a normal release would commit. The regular
+release query publishes the bar. Sliding off, entering cursor mode, pressing
+another key, and changing fields cancel queued work. A confirmed soft Space
+release asks for its bar without the 100 ms typing debounce.
+
+On the S25, eight paired Debug touch replays used 70 ms holds. Prefetch on and
+off produced identical editor text and suggestion order. With prefetch on,
+the median next-word callback fell from 12.54 to 0.29 ms. Release to bar
+publication fell from 28.70 to 12.91 ms at the median, with maxima of 32.01
+and 18.54 ms. Touch-down to publication was 82.54 ms at the median with
+prefetch on, including the hold. Holding Space for cursor mode neither
+committed the word nor published a new bar. This sample measures bar
+publication on the UI thread. It does not measure the display frame.
+
+A signed Release smoke test waited for the letter's rank callback, then used
+eight consecutive 70 ms holds in one editor. It verified the committed text
+at every space. The median and maximum were 0.21 and 0.34 ms in the next-word
+callback, 11.28 and 12.70 ms from release to bar publication, and 84.67 and
+90.01 ms from touch-down to bar publication. This tests the settled path.
+Fast commits with an unsettled bar and the letter budget still need a full
+Release replay.
+
 ## What is not covered
 
 - Other physical devices, vendor fonts and insets, and diverse third-party
