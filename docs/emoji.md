@@ -3,7 +3,7 @@
 The native emoji panel and search use `NativeObadhFeatures` for bilingual results and remembered variants. See [the native integration guide](heliboard-integration.md) for ownership and validation.
 
 Bangla word emoji come from the engine's model set (`bn_emoji.bin`, a part of
-the obadh_engine 1.0.1 models). The panel's catalog and Bangla search index are the
+the model set pinned by the engine). The panel's catalog and Bangla search index are the
 iOS artifacts **byte for byte**, pinned to an obadh-ios commit with their SHA-256
 in `scripts/fetch-models.py`, and Android ports only their readers. The generation
 pipeline and ranking rationale of those two are documented in

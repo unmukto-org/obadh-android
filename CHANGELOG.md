@@ -15,7 +15,7 @@ first open this version, Obadh clears learned words saved by earlier versions.
 In the GitHub build, glide typing keeps the swiped word when you start typing the
 next one.
 
-- Engine 1.0.1 through C ABI 4 (2026-12-12). obadh-lm, the engine's 31 MB word
+- The app uses obadh_engine 1.1.0 through C ABI 4. obadh-lm, the 31 MB word
   model, reads the text before the cursor (its last 4096 bytes) and ranks the
   Bangla candidates; the bar shows that order after what you typed. Space still
   applies a correction only through the calibrated gate, which reads the

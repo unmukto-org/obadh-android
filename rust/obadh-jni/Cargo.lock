@@ -121,9 +121,9 @@ dependencies = [
 
 [[package]]
 name = "obadh_engine"
-version = "1.0.1"
+version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "acf090a3b24e0c45c9df9144e9ed180737f15530b9caaeae17763e2543baa3d6"
+checksum = "6761f1d3c3ab3f2902f4a49cba0c621485a6d0d50999e908318426c611564fbf"
 dependencies = [
  "fst",
  "libm",
