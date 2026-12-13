@@ -147,14 +147,18 @@ fun AboutScreen(onBack: () -> Unit) {
                 "(https://huggingface.co/datasets/ai4bharat/Aksharantar; ben, CC BY 4.0 manual data, CC0 mined data; " +
                 "rows sourced from Dakshina excluded) and BanglaTLit (MIT, Copyright (c) 2024 Aplycaebous). " +
                 "Changes: word pairs aligned and counted into a graphone model." +
-                "\n\nNext-word model training data (MIT, CC BY 4.0, CC BY 2.0 FR)\n\n" +
-                "The next-word model was built by Obadh (https://github.com/nsssayom/obadh_engine/tree/main/data) " +
-                "from Bangla text that includes BanglaTLit (MIT, Copyright (c) 2024 Aplycaebous), Tatoeba sentences " +
-                "(CC BY 2.0 FR, Tatoeba contributors) and Bengali YouTube drama comments (CC BY 4.0, Salim Sazzed). " +
-                "Changes: sentences tokenized and counted into an n-gram model." +
+                "\n\nobadh-lm (MIT)\n\n" +
+                "Obadh Engine (MIT) uses obadh-lm (MIT) to rank Bangla corrections and suggest the next word. " +
+                "Obadh trained it on private Bangla literature, news articles whose licence is unrecorded, " +
+                "Bangla Wikipedia (CC BY-SA 4.0), BanglaTLit (MIT), Bengali YouTube drama comments (CC BY 4.0) " +
+                "and Tatoeba sentences (CC BY 2.0 FR). See the model card for sources and credits " +
+                "(https://huggingface.co/unmukto/obadh-lm).\n\n" + license("obadh-lm.txt") +
+                "\n\nCorrection ranker training data\n\n" +
+                "ranker.obrank was trained by Obadh on romanized Bangla from BanglaTLit (MIT, Copyright (c) 2024 Aplycaebous) " +
+                "and the Dakshina dataset’s romanized Wikipedia sentences (CC BY-SA 4.0, Roark et al., 2020). No text is included." +
                 "\n\nSuggestion safety list (MIT, Apache-2.0, CC BY 4.0, CC0 1.0)\n\n" +
                 "Words never offered as suggestions, built into the engine " +
-                "(https://github.com/nsssayom/obadh_engine/tree/main/data/safety). Derived in part from the " +
+                "(https://github.com/unmukto-org/obadh_engine/tree/main/data/safety). Derived in part from the " +
                 "Bengali Hate Speech Dataset (Md. Rezaul Karim et al., MIT), the Vulgar Lexicon of Chittagonian " +
                 "Dialect of Bangla (T. Mahmud, M. Ptaszynski, F. Masui, Apache-2.0), deshi-slang (amirulsizan, " +
                 "CC BY 4.0), ToxLex_bn (Mamun Or Rashid, CC BY 4.0, doi:10.17632/9pz8ssmc49.2) and Bengali " +
@@ -164,6 +168,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 "\n\nBengali Hate Speech Dataset (MIT)\n\n" + license("bengali-hate-speech.txt") +
                 "\n\nVulgar Lexicon of Chittagonian Dialect of Bangla (Apache-2.0)\n\n" + license("apache-2.0.txt") +
                 "\n\nCreative Commons Attribution 4.0 International (Aksharantar, Bengali YouTube drama comments, deshi-slang, ToxLex_bn)\n\n" + license("cc-by-4.0.txt") +
+                "\n\nCreative Commons Attribution-ShareAlike 4.0 International (Bangla Wikipedia, Dakshina)\n\n" + license("cc-by-sa-4.0.txt") +
                 "\n\nCreative Commons Attribution 2.0 France (Tatoeba)\n\n" + license("cc-by-2.0-fr.txt") +
                 "\n\nCC0 1.0 Universal (Aksharantar mined data, Bengali Abusive Language Based on Feminism)\n\n" + license("cc0-1.0.txt")
         }
@@ -215,7 +220,7 @@ fun PrivacyScreen(onBack: () -> Unit) {
                 confirming = false
                 scope.launch {
                     val done = KeyboardDataCommands.clear(context, clipboard = false)
-                    snackbar.showSnackbar(if (done) "Learned words deleted" else "Couldn't delete learned words. Try again.")
+                    snackbar.showSnackbar(if (done) "Learned words deleted" else "Couldn't clear learned words. Try again.")
                 }
             })
     }
