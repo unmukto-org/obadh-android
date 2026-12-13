@@ -4,7 +4,7 @@
 
 **Obadh** (অবাধ) is a project to modernize Bangla typing across all major
 platforms. At its core is
-[obadh_engine](https://github.com/nsssayom/obadh_engine), a deterministic
+[obadh_engine](https://github.com/unmukto-org/obadh_engine), a deterministic
 Roman-to-Bangla transliteration engine and runtime SDK written in Rust: fast,
 accurate, dictionary-free at the core, with FST correction, the obadh-lm word
 model and personal learning as separable layers. This repository is the **Android deliverable**:
@@ -103,7 +103,7 @@ the shared bridge. The small checked adapter is described in the integration gui
 
 For the engine itself (the transliteration model, the artifacts, the philosophy
 of a dictionary-free core) read the
-[obadh_engine README](https://github.com/nsssayom/obadh_engine). For the iOS
+[obadh_engine README](https://github.com/unmukto-org/obadh_engine). For the iOS
 counterpart, [obadh-ios](../obadh-ios) is the reference: where the two differ,
 the docs here say so.
 
@@ -142,11 +142,20 @@ HeliBoard/AOSP and icon notices remain in [third-party licenses](docs/third-part
 Obadh Engine remains MIT licensed. Its emoticon mappings derive from
 [wooorm/emoticon 4.1.0](https://github.com/wooorm/emoticon/tree/5b43e4c3e6fe43601790cc888a5e655fa9c1ffc4)
 (MIT, copyright Titus Wormer). Its learned transliteration model is trained on
-AI4Bharat Aksharantar (CC BY 4.0 and CC0) and BanglaTLit (MIT), its next-word
-model is built from text that includes BanglaTLit (MIT), Tatoeba (CC BY 2.0 FR) and
-Bengali YouTube drama comments (CC BY 4.0), and its built-in
-suggestion safety list derives in part from MIT, Apache-2.0, CC BY 4.0 and CC0
-sources. These notices and license texts ship in
+AI4Bharat Aksharantar (CC BY 4.0 and CC0) and BanglaTLit (MIT). Its built-in
+suggestion safety list derives in part from MIT, Apache-2.0, CC BY 4.0 and CC0 sources.
+
+Obadh Engine uses obadh-lm (MIT) to rank Bangla corrections and suggest the next word.
+Obadh trained it on private Bangla literature, news articles whose licence is unrecorded,
+Bangla Wikipedia (CC BY-SA 4.0), BanglaTLit (MIT), Bengali YouTube drama comments
+(CC BY 4.0) and Tatoeba sentences (CC BY 2.0 FR). See the model card for sources and
+credits. [obadh-lm model card](https://huggingface.co/unmukto/obadh-lm)
+
+The separate correction ranker was trained by Obadh on romanized Bangla from
+BanglaTLit (MIT, Copyright (c) 2024 Aplycaebous) and the Dakshina dataset’s
+romanized Wikipedia sentences (CC BY-SA 4.0, Roark et al., 2020). No text is included.
+
+These notices and license texts ship in
 [the app's license assets](app/src/main/assets/licenses) and are readable from About → Obadh Engine.
 Voice typing links sherpa-onnx (Apache-2.0), ONNX Runtime (MIT) and their components,
 built without text to speech, and downloads the vosk-model-small-streaming-bn speech

@@ -98,10 +98,11 @@ app asks for incognito typing.
 All of this sits in the app's private storage. Android backup is turned off for
 Obadh, so none of it is copied to a cloud backup.
 
-- **Learned words and personal suggestions**: words you use that the built-in
-  lexicon does not know, spellings you kept by tapping them, and short word
-  sequences for next-word suggestions. Turn learning off under Corrections &
-  suggestions.
+- **Learned words and personal suggestions.** In fields where learning is enabled,
+  Obadh saves Bangla words you enter and counts how often they follow the previous
+  word. It uses this to offer suggestions and remember spellings you choose to keep.
+  This information stays on this device. To remove it, open Settings › Privacy ›
+  Delete learned words. Turn learning off under Corrections & suggestions.
 - **Clipboard history**, if you leave it on: text you copy while Obadh is the
   keyboard, up to a fixed number of items. It skips password fields, incognito
   mode and anything an app marks as sensitive.
