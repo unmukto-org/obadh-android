@@ -6,7 +6,7 @@ The entries below are open issues of the native keyboard host; see
 emulator suites drive the installed APK with real-model correction and the JNI
 bridge; what physical phones and tablets still need to confirm is listed per entry.
 
-Updated: **2026-12-12**. Only open issues and what remains unverified belong here.
+Updated: **2026-12-13**. Only open issues and what remains unverified belong here.
 Resolved work belongs in [CHANGELOG.md](CHANGELOG.md). Add dated evidence to the
 relevant issue, and remove an entry when its acceptance checks pass.
 
@@ -18,8 +18,9 @@ unverified has not been driven on a physical device.
 |---|---|---|
 | [KI-003](#ki-003) | Merged words after a space (`jukto borrno`) | Emulator keeps the space; reporting phone not confirmed |
 | [KI-004](#ki-004) | Physical tablet/vendor-inset validation | Emulator Gboard parity measured |
-| [KI-005](#ki-005) | Engine fingerprint pin and real-data calibration in CI | Fix landed, CI run not yet seen |
+| [KI-005](#ki-005) | Engine fingerprint pin and real-data calibration in CI | PR check passed, awaiting a run on main |
 | [KI-006](#ki-006) | Voice typing has never run on a phone | Emulator only |
+| [KI-007](#ki-007) | Letter and next-word latency | Release exceeds both budgets on the Galaxy S25 Ultra |
 
 <a id="ki-003"></a>
 
@@ -67,7 +68,8 @@ through the installed APK.
 **2026-12-12, engine 1.0.1:** the local run with `OBADH_REQUIRE_ENGINE=1` executes
 `EngineIntegrationTest` (10 tests) and `TypingCasesTest`, none skipped, and the
 emulator suite reads version 1.0.1, C ABI 4 and the pinned fingerprint from the
-installed APK. CI is the check that remains.
+installed APK. The [PR check for `2b75235`](https://github.com/unmukto-org/obadh-android/actions/runs/49037891970/job/150837008656)
+passes. A run on `main` remains.
 
 **Acceptance:** one CI run on `main` shows `EngineIntegrationTest` executed, not
 skipped; then remove this entry.
@@ -90,3 +92,18 @@ mobile connection. The list is in
 **Acceptance:** `scripts/test-native-voice.py` is emulator-only, so this is a manual
 pass of that list on at least one mid-range phone, with the measured figures added to
 the document.
+
+<a id="ki-007"></a>
+
+## KI-007: Letter and next-word latency on ARM64 hardware
+
+On the Galaxy S25 Ultra, engine 1.0.1 ranks letters faster at p99
+than `main`, but takes 13.2 to 13.3 ms against an 8 ms budget. The next-word
+callback takes 28.1 to 28.4 ms at p99 against a 16 ms budget. The candidate's
+keyboard PSS ends about 25 to 28 MiB above `main` in the same test. Two
+interleaved optimized runs reproduce the result. [Device measurements](docs/testing.md#galaxy-s25-ultra-android-17)
+
+Before merging the engine adoption, break down the native prediction call and
+its caller, address the cost that breaches the budget, and repeat the timing and
+memory checks. Keep the ranked output and commit policy as specified by the
+engine adoption.
