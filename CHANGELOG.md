@@ -42,6 +42,10 @@ next one.
   memory (97 to 101 MB against 76 MB on the Android 15 emulator).
 - On the Android 15 emulator the bar answers a letter in 4.5 ms at p99 (budget 8 ms)
   and gives next words at space in 10.2 ms (budget 16 ms).
+- On a Galaxy S25 Ultra, p99 is 13.2 to 13.3 ms for a letter and 28.1 to 28.4 ms
+  for next words in two optimized runs. Both exceed their budgets. The keyboard
+  holds 25 to 28 MiB more proportional resident memory than `main` after the same
+  prose. [Device measurements](docs/testing.md#galaxy-s25-ultra-android-17)
 - Glide typing keeps every word. Letters typed right after a glided word start the
   next word instead of joining it, keys pressed before a glided word appears wait for
   it (at most a second), and space commits the word the glide showed without decoding

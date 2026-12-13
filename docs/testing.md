@@ -273,12 +273,41 @@ rounds left the text as typed:
 | Glide lift | 0.20 / 1.04 / 4.04 |
 | Letter | 0.49 / 2.06 / 6.12 |
 
+### Galaxy S25 Ultra (Android 17)
+
+On December 13, 2026, two interleaved runs each compared `main` at `2260bad`
+(engine 0.11.0) and `feature/engine-1.0` at `2b75235` (engine 1.0.1). Both
+used optimized, signed ARM64 APKs with separate application IDs. Real key taps
+typed the same Bangla prose into a separate editor. These are durations inside
+the keyboard's suggestion callback, not touch-to-display timings. Cold open
+measures opening the models, excluding the first APK-to-storage copy.
+
+| Measure | Limit | Main, runs 1 / 2 | Engine 1.0.1, runs 1 / 2 |
+|---|---:|---:|---:|
+| Letter p99 (ms) | 8 | 21.35 / 20.76 | 13.34 / 13.19 |
+| Next words p99 (ms) | 16 | 0.61 / 0.71 | 28.07 / 28.44 |
+| Cursor sync p99 (ms) | 100 | | 4.97 / 4.31 |
+| Cold model open max (ms) | 150 | 7 / 12 | 79 / 83 |
+| Keyboard PSS after typing (MiB) | | 152.6 / 150.0 | 177.2 / 177.9 |
+
+The four runs produced 269 to 270 letter samples and 53 to 54 next-word
+samples each. Each cold-open maximum is from two opens. PSS is Android's
+proportional resident memory measurement. The candidate grows by 11.5 and
+26.3 MiB from the first loaded editor to the end of typing, and holds about
+25 to 28 MiB more than `main` after the same workload. The S25 letter and
+next-word budgets are open ([KI-007](../KNOWN-ISSUES.md#ki-007)).
+
+Two Debug touch replays per build, 15 rounds each, typed `ami`, glided
+`bhalo`, typed `kemon`, glided `achi`, then immediately typed `tumi`. The
+candidate kept the expected text in all 30 rounds. Main missed the last word
+in all 30. Main-thread commit p99 was 7.66 and 8.00 ms on the candidate,
+and 13.21 and 12.05 ms on main, within the 16 ms commit budget in each run.
+
 ## What is not covered
 
-- Physical devices, vendor fonts/insets, Android 17 runtime and diverse third-party
-  editors still need release validation. Emulated tablet configurations are measured;
-  this is not a claim of physical tablet certification.
-- Handler timings describe the emulator, not a hardware touch-to-photon guarantee.
+- Other physical devices, vendor fonts and insets, and diverse third-party
+  editors still need release validation. Tablet layouts are measured on the emulator.
+- Handler timings measure work inside the keyboard. Touch-to-display latency is separate.
 
 ## Native release packaging
 
