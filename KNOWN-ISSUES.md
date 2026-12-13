@@ -103,7 +103,17 @@ callback takes 28.1 to 28.4 ms at p99 against a 16 ms budget. The candidate's
 keyboard PSS ends about 25 to 28 MiB above `main` in the same test. Two
 interleaved optimized runs reproduce the result. [Device measurements](docs/testing.md#galaxy-s25-ultra-android-17)
 
-Before merging the engine adoption, break down the native prediction call and
-its caller, address the cost that breaches the budget, and repeat the timing and
-memory checks. Keep the ranked output and commit policy as specified by the
-engine adoption.
+On a matched S25 diagnostic, native `sessionSuggest` accounted for 26.24 ms
+of a 26.59 ms callback at p99. With a new context, the largest native stages
+were the transformer step and scoring the rare-word vocabulary. The held-space
+path warms that context when the open word has settled and removes the typing
+delay from the release query. A paired Debug check reduced median bar
+publication after release to 12.91 ms and reached 18.54 ms at the slowest of
+eight presses. A signed Release smoke test of eight settled spaces reached
+12.70 ms at the slowest release. The S25 still needs to meet both budgets in
+the full Release typing replay.
+
+The first-word Release memory check was 0.47 to 3.17 MiB higher in private
+dirty memory and 30.11 to 34.25 MiB higher in private clean memory. This
+characterizes the first six seconds around that commit. Peak Release memory
+over the full typing replay remains open.

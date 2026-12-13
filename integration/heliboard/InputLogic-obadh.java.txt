@@ -74,6 +74,60 @@
 
     private boolean mObadhCommitQuery;
     private final java.util.concurrent.atomic.AtomicLong mObadhSuggestionRequest = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.concurrent.atomic.AtomicLong mObadhSpaceRequest = new java.util.concurrent.atomic.AtomicLong();
+    private long mObadhSpacePressedAt;
+    private long mObadhSpaceReleasedAt;
+
+    /** Only a space with a visible answer for the current composition may warm the session. */
+    public void obadhSpacePressed(final SettingsValues settings) {
+        obadhCancelHeldSpace();
+        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();
+        if (obadh == null || !obadh.readsContext(settings) || isInlineEmojiSearchAction()
+                || !mWordComposer.isObadh() || !mWordComposer.isComposingWord()) return;
+        mObadhSpacePressedAt = SystemClock.elapsedRealtimeNanos();
+        // A normal space can stay weak while the following Bangla word composes. The open
+        // word ends at the caret, so the next space still follows that word directly.
+        if (mWordComposer.isBatchMode()
+                || mWordComposer.isResumed() || mWordComposer.isObadhEditingFragment()
+                || mConnection.hasSelection() || mWordComposer.isCursorFrontOrMiddleOfComposingWord()
+                || mObadhGlidesDecoding != 0 || (mSpaceState != SpaceState.NONE && mSpaceState != SpaceState.WEAK)
+                || mWordComposer.getObadhRoman().isEmpty()
+                || mSuggestedWords.isEmpty() || mSuggestedWords.mObadhGeneration != mWordComposer.getObadhGeneration()) return;
+        if (obadh.shortcutsApply(settings) && obadh.shortcut(mWordComposer.getObadhRoman(), settings) != null) return;
+        final var correction = mWordComposer.getAutoCorrectionOrNull();
+        final String chosen = correction == null ? mWordComposer.getTypedWord() : correction.mWord;
+        final String committed = helium314.keyboard.latin.obadh.ObadhContext.before(
+                mWordComposer.getObadhCommitted() + chosen + " ", "");
+        final long request = mObadhSpaceRequest.get();
+        // The normal commit and next-word query still run. Only the latter can publish an answer.
+        mInputLogicHandler.getSuggestedWords(() -> {
+            if (request == mObadhSpaceRequest.get()) obadh.prefetchNextWords(committed, settings);
+        });
+    }
+
+    public void obadhCancelHeldSpace() {
+        mObadhSpaceRequest.incrementAndGet();
+        mObadhSpacePressedAt = 0;
+        mObadhSpaceReleasedAt = 0;
+    }
+
+    public void obadhSpaceReleased() {
+        mObadhSpaceRequest.incrementAndGet();
+        if (mObadhSpacePressedAt != 0) mObadhSpaceReleasedAt = SystemClock.elapsedRealtimeNanos();
+    }
+
+    /** A completed soft-key commit can ask for its bar without the typing debounce. */
+    public void obadhPostReleasedSpace() {
+        if (mObadhSpaceReleasedAt == 0 || mWordComposer.isComposingWord() || mObadhGlidesDecoding != 0) return;
+        mLatinIME.mHandler.postObadhSpaceSuggestions(SuggestedWords.INPUT_STYLE_TYPING);
+    }
+
+    private void obadhRecordSpaceBar() {
+        if (mObadhSpaceReleasedAt == 0 || mWordComposer.isComposingWord()) return;
+        final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();
+        if (obadh != null) obadh.spaceSuggestionsShown(mObadhSpacePressedAt, mObadhSpaceReleasedAt);
+        obadhCancelHeldSpace();
+    }
 
     /** Snapshot on the editor thread; FST queries run on the existing suggestion worker. */
     private void updateObadhSuggestionsAsync(final SettingsValues settings, final int inputStyle) {
@@ -97,7 +151,10 @@
                             && snapshot.getObadhGeneration() == mWordComposer.getObadhGeneration()
                             && acceptsObadhSuggestions(words)) {
                         if (!(words.mInputStyle == SuggestedWords.INPUT_STYLE_BEGINNING_OF_SENTENCE_PREDICTION
-                                && mLatinIME.tryShowClipboardSuggestion())) mSuggestionStripViewAccessor.setSuggestions(words);
+                                && mLatinIME.tryShowClipboardSuggestion())) {
+                            mSuggestionStripViewAccessor.setSuggestions(words);
+                            obadhRecordSpaceBar();
+                        }
                     }
                 });
             } catch (Exception error) { Log.e(TAG, "Obadh suggestions unavailable", error); }
@@ -133,6 +190,7 @@
      * even read here, so its text never reaches the engine.
      */
     public void obadhTextBeforeCursorChanged() {
+        obadhCancelHeldSpace();
         final var obadh = helium314.keyboard.latin.obadh.ObadhExtensions.getCurrent();
         final SettingsValues settings = Settings.getValues();
         if (obadh == null || mWordComposer.isComposingWord() || !obadh.readsContext(settings)) return;

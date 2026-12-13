@@ -1,6 +1,45 @@
 """Small checked integration points, reapplied to every pinned upstream checkout."""
 def apply(main, replace):
     base = main / 'java/helium314/keyboard'
+    key_listener = base / 'keyboard/KeyboardActionListenerImpl.kt'
+    replace(key_listener,
+        '        metaOnPressKey(primaryCode)\n',
+        '        if (primaryCode == Constants.CODE_SPACE && repeatCount == 0 && pointerCount == 1)\n'
+        '            inputLogic.obadhSpacePressed(settings.current)\n'
+        '        else inputLogic.obadhCancelHeldSpace()\n'
+        '        metaOnPressKey(primaryCode)\n')
+    replace(key_listener,
+        '        metaOnReleaseKey(primaryCode)\n',
+        '        if (withSliding) inputLogic.obadhCancelHeldSpace()\n'
+        '        metaOnReleaseKey(primaryCode)\n')
+    replace(key_listener,
+        '        emojiAltPhysicalKeyDetector.onKeyDown(keyEvent)\n',
+        '        inputLogic.obadhCancelHeldSpace()\n'
+        '        emojiAltPhysicalKeyDetector.onKeyDown(keyEvent)\n')
+    replace(key_listener,
+        '    override fun onCodeInput(primaryCode: Int, x: Int, y: Int, isKeyRepeat: Boolean) {\n',
+        '    override fun onCodeInput(primaryCode: Int, x: Int, y: Int, isKeyRepeat: Boolean) {\n'
+        '        if (primaryCode == Constants.CODE_SPACE && !isKeyRepeat) inputLogic.obadhSpaceReleased()\n'
+        '        else inputLogic.obadhCancelHeldSpace()\n')
+    replace(key_listener,
+        '        latinIME.onEvent(event)\n        metaAfterCodeInput(primaryCode)\n',
+        '        latinIME.onEvent(event)\n'
+        '        if (primaryCode == Constants.CODE_SPACE && !isKeyRepeat) inputLogic.obadhPostReleasedSpace()\n'
+        '        metaAfterCodeInput(primaryCode)\n')
+    replace(key_listener, '    override fun onCancelInput() { }',
+        '    override fun onCancelInput() = inputLogic.obadhCancelHeldSpace()')
+    replace(key_listener,
+        '        KeyboardActionListener.CustomAction.TOUCHPAD_ON -> {\n',
+        '        KeyboardActionListener.CustomAction.TOUCHPAD_ON -> {\n'
+        '            inputLogic.obadhCancelHeldSpace()\n')
+    latin_ime = base / 'latin/LatinIME.java'
+    replace(latin_ime,
+        '        public void postReopenDictionaries() {\n',
+        '        public void postObadhSpaceSuggestions(final int inputStyle) {\n'
+        '            removeMessages(MSG_UPDATE_SUGGESTION_STRIP);\n'
+        '            sendMessage(obtainMessage(MSG_UPDATE_SUGGESTION_STRIP, inputStyle, 0));\n'
+        '        }\n\n'
+        '        public void postReopenDictionaries() {\n')
     replace(base / 'latin/common/StringUtils.java',
         '        if (label == null || !ScriptUtils.scriptSupportsUppercase(locale)) {\n'
         '            return label;\n'
@@ -314,6 +353,12 @@ def apply(main, replace):
         '        }\n'
         '        final AsyncResultHolder<SuggestedWords> holder = new AsyncResultHolder<>("Suggest");')
     # Key input waits for a glide's word that is still being decoded (InputLogic-obadh.java.txt).
+    replace(logic, '    public void startInput(final String combiningSpec, final SettingsValues settingsValues) {\n',
+        '    public void startInput(final String combiningSpec, final SettingsValues settingsValues) {\n'
+        '        obadhCancelHeldSpace();\n')
+    replace(logic, '    public void finishInput() {\n',
+        '    public void finishInput() {\n'
+        '        obadhCancelHeldSpace();\n')
     replace(logic, '        mInputLogicHandler.updateTailBatchInput(batchPointers, mAutoCommitSequenceNumber);\n',
         '        obadhGlideLifted();\n        mInputLogicHandler.updateTailBatchInput(batchPointers, mAutoCommitSequenceNumber);\n')
     replace(logic, '        mInputLogicHandler.reset();\n        mConnection.requestCursorUpdates(true, true);',

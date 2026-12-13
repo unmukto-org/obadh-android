@@ -65,6 +65,7 @@ object NativeObadhFeatures : ObadhExtension {
         private set
     @Volatile var lastCommitContext: String? = null
         private set
+    @Volatile var debugSkipSpacePrefetch = false
 
     /** The last learned commit, for undoing it once if backspace restores the literal. Worker only. */
     private data class Commit(val before: String, val typed: String, val chosen: String, val receipt: Long)
@@ -323,6 +324,19 @@ object NativeObadhFeatures : ObadhExtension {
     /** Learning is on: not incognito, personalized suggestions on, and an ordinary Bangla field. */
     private fun learns(settings: SettingsValues) = FieldKind.learns(settings.mLocale.language,
         settings.mInputAttributes.mInputType, options.smartFields, settings.mIncognitoModeEnabled, settings.mUsePersonalizedDicts)
+
+    override fun prefetchNextWords(committed: String, settings: SettingsValues) {
+        if (org.unmukto.obadh.BuildConfig.DEBUG && debugSkipSpacePrefetch) return
+        if (!readsContext(settings)) return
+        val started = SystemClock.elapsedRealtimeNanos()
+        sessionFor(learns(settings))?.nextWords(committed, ObadhBar.NEXT_WORDS, now())
+        Timings.record("space_prefetch", started)
+    }
+
+    override fun spaceSuggestionsShown(pressedAt: Long, releasedAt: Long) {
+        Timings.record("space_down_to_bar", pressedAt)
+        Timings.record("space_up_to_bar", releasedAt)
+    }
 
     private fun isProtected(word: String) = personalLoaded && personal.isProtected(word, now())
 
