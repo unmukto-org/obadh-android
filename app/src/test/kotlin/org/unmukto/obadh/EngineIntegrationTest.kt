@@ -18,13 +18,13 @@ class EngineIntegrationTest {
         assertEquals(ObadhStatus.OK, model.parts.rankerOutcome)
         for (part in 0..4) assertEquals(ObadhStatus.OK, model.partStatus(part))
         assertNotEquals(0L, model.fingerprint)
-        assertEquals("1.0.1", EngineInfo.version())
+        assertEquals("1.1.0", EngineInfo.version())
     }
 
     /** The iOS real-data cases at space, on exactly the files models.lock pins. */
     @Test fun theCalibrationCasesHoldOnThePinnedModels() {
         val model = RealEngine.requireModel()
-        assertEquals("8f33a11d4dd72cf3".toULong(16).toLong(), model.fingerprint)
+        assertEquals("2bd835227b391cb1".toULong(16).toLong(), model.fingerprint)
         ObadhSession(model, null).use { session ->
             fun space(keys: String): String? {
                 val literal = ObadhKeys.literal(keys)

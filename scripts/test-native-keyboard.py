@@ -75,8 +75,8 @@ def inspect():
     return json.loads(next(line for line in reversed(output.splitlines()) if line.startswith('{')))
 
 
-# obadh_model_fingerprint of the files models.lock pins (obadh_engine 1.0.1).
-MODEL_FINGERPRINT = str(0x8f33a11d4dd72cf3)
+# obadh_model_fingerprint for the model set pinned by the engine.
+MODEL_FINGERPRINT = str(0x2bd835227b391cb1)
 
 
 def reset_learning():

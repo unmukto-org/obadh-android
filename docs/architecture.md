@@ -2,8 +2,9 @@
 
 Obadh Android has three modules: `:app` owns product settings and the Bangla
 adapter; `:keyboard` owns the native editor, layouts, gestures and English runtime;
-`:engine` owns the shared Kotlin/JNI bridge to Obadh Engine's C ABI (version 4,
-obadh_engine 1.0.1). The engine owns transliteration, the generator's corrections,
+`:engine` owns the shared Kotlin/JNI bridge through C ABI version 4.
+`rust/obadh-jni/Cargo.toml` pins the engine version.
+The engine owns transliteration, the generator's corrections,
 ranking them with the obadh-lm word model, next words, word emoji, personal learning
 and the spelling protection learning implies. Android owns UI, asset installation,
 the auto-insert gate, the bar's layout, which events teach the store, and editor
