@@ -328,6 +328,13 @@ callback, 11.28 and 12.70 ms from release to bar publication, and 84.67 and
 Fast commits with an unsettled bar and the letter budget still need a full
 Release replay.
 
+In a matched signed Release comparison, each build committed আমি eight times
+in the same independent editor after a 70 ms Space hold. Publication after
+release took 105.93 ms median and 106.94 ms max on `main`, and 10.12 ms median
+and 13.07 ms max on the candidate. The callbacks themselves took 0.15 and
+0.22 ms at the median, respectively. The candidate meets 16 ms from release in
+this settled-space sample. [Remaining engine work](../KNOWN-ISSUES.md#ki-007)
+
 ## What is not covered
 
 - Other physical devices, vendor fonts and insets, and diverse third-party
