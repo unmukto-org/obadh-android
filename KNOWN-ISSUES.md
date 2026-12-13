@@ -1,6 +1,6 @@
 # Known issues
 
-The entries below are open issues of the native keyboard host; see
+The entries below cover the native keyboard host and engine issues it exposes. See
 [the integration guide](docs/heliboard-integration.md) and
 [the editor tests](docs/testing.md). The JVM tests run the real engine, and the
 emulator suites drive the installed APK with real-model correction and the JNI
@@ -10,9 +10,8 @@ Updated: **2026-12-13**. Only open issues and what remains unverified belong her
 Resolved work belongs in [CHANGELOG.md](CHANGELOG.md). Add dated evidence to the
 relevant issue, and remove an entry when its acceptance checks pass.
 
-**Scope:** the native host built from this repository. Automated evidence comes
-from the Android 15 ARM64 emulator and the JVM tests; anything an entry calls
-unverified has not been driven on a physical device.
+**Scope** · The native host built from this repository. Entries name the
+physical devices used alongside the Android 15 ARM64 emulator and the JVM tests.
 
 | ID | Open issue | Status |
 |---|---|---|
@@ -20,7 +19,7 @@ unverified has not been driven on a physical device.
 | [KI-004](#ki-004) | Physical tablet/vendor-inset validation | Emulator Gboard parity measured |
 | [KI-005](#ki-005) | Engine fingerprint pin and real-data calibration in CI | PR check passed, awaiting a run on main |
 | [KI-006](#ki-006) | Voice typing has never run on a phone | Emulator only |
-| [KI-007](#ki-007) | Letter and next-word latency | Release exceeds both budgets on the Galaxy S25 Ultra |
+| [KI-007](#ki-007) | Engine latency at typing pace on the Galaxy S25 Ultra | Engine 1.1.0 design item |
 
 <a id="ki-003"></a>
 
@@ -95,23 +94,29 @@ the document.
 
 <a id="ki-007"></a>
 
-## KI-007: Letter and next-word latency on ARM64 hardware
+## KI-007: Engine latency at typing pace on ARM64 hardware
 
-On the Galaxy S25 Ultra, engine 1.0.1 ranks letters faster at p99
-than `main`, but takes 13.2 to 13.3 ms against an 8 ms budget. The next-word
-callback takes 28.1 to 28.4 ms at p99 against a 16 ms budget. The candidate's
-keyboard PSS ends about 25 to 28 MiB above `main` in the same test. Two
-interleaved optimized runs reproduce the result. [Device measurements](docs/testing.md#galaxy-s25-ultra-android-17)
+**Owner** · Obadh engine 1.1.0 design.
 
-On a matched S25 diagnostic, native `sessionSuggest` accounted for 26.24 ms
-of a 26.59 ms callback at p99. With a new context, the largest native stages
-were the transformer step and scoring the rare-word vocabulary. The held-space
-path warms that context when the open word has settled and removes the typing
-delay from the release query. A paired Debug check reduced median bar
-publication after release to 12.91 ms and reached 18.54 ms at the slowest of
-eight presses. A signed Release smoke test of eight settled spaces reached
-12.70 ms at the slowest release. The S25 still needs to meet both budgets in
-the full Release typing replay.
+At 130 ms between inputs on the Galaxy S25 Ultra, engine 1.0.1 took 7.54 ms
+at the median and 15.24 ms at p99 for rank. The complete letter callback took
+7.84 ms at the median and 15.51 ms at p99 against an 8 ms design budget. The
+diagnostic used 294 letter callbacks with the same ARM64 JNI binary as Release.
+In two earlier signed Release replays, letter p99 was 13.19 to 13.34 ms for
+engine 1.0.1 and 20.76 to 21.35 ms on `main`. [Device measurements](docs/testing.md#galaxy-s25-ultra-android-17)
+
+In a separate native probe at the same pace, a new-context next-word query
+took 16.62 ms at the median and 30.93 ms at p99. That slow sample spent
+10.21 ms in the transformer step and 12.26 ms scoring the rare-word
+vocabulary. Default, display-priority, and 8 ms Android performance-hint modes
+gave letter p99 of 15.51, 17.42, and 15.59 ms, respectively. The worker keeps
+default scheduling.
+
+With a settled open word, held-space prefetch and immediate publication cut
+median Release key-up to bar publication from 105.93 ms on `main` to 10.12 ms.
+The slowest of eight presses per build took 106.94 and 13.07 ms, respectively.
+Next-word work for a new context without prefetch can still exceed 16 ms.
+The full Release replay with fast, unsettled spaces remains open.
 
 The first-word Release memory check was 0.47 to 3.17 MiB higher in private
 dirty memory and 30.11 to 34.25 MiB higher in private clean memory. This
