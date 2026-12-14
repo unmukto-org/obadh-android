@@ -9,8 +9,7 @@ annotated `v<version>` tag; pushing it builds, signs and publishes the APK
 ### Release notes
 
 The suggestion bar uses the sentence so far to order corrections and suggest the
-next word. Bangla emoji suggestions match phrases such as শুভ জন্মদিন. When you
-first open this version, Obadh clears learned words saved by earlier versions.
+next word. Bangla emoji suggestions match phrases such as শুভ জন্মদিন.
 
 In the GitHub build, glide typing keeps the swiped word when you start typing the
 next one.
@@ -59,6 +58,10 @@ next one.
   key, and the word before a space is read for a text shortcut only where one can
   expand.
 - The unregistered canvas keyboard (its service, composer and views) was removed.
+- Sunset Mosaic, Aurora Rift, Cerulean Meridian, Velvet Cosmos and Ember Nebula no
+  longer show white specks and a dark notch. Their 17x17 colour grids had key labels
+  sampled into 23 cells; those cells are filled from their neighbours, and a test
+  fails on any mesh cell that stands out from the cells around it.
 
 - Voice typing in Bangla, recognized on the phone. The microphone key used to hand
   over to the device's voice input method (Google, audio sent to a server, nothing on
