@@ -73,7 +73,7 @@ internal fun SettingsScreen(state: KeyboardState, onOpen: (AppScreen) -> Unit) {
         if (!state.ready) {
             PreferenceItem(
                 content = { Text(if (!state.enabled) "Enable Obadh" else "Choose Obadh") },
-                supportingContent = { Text(if (!state.enabled) "Turn on the keyboard in Android settings" else "Set Obadh as your current keyboard") },
+                supportingContent = { Text(if (!state.enabled) "Turn on in Android settings" else "Switch to Obadh") },
                 leadingContent = { Symbol(R.drawable.ic_keyboard) },
                 onClick = {
                     if (!state.enabled) openKeyboardSettings(context) else showKeyboardPicker(context)
@@ -84,8 +84,8 @@ internal fun SettingsScreen(state: KeyboardState, onOpen: (AppScreen) -> Unit) {
             )
             Spacer(Modifier.height(12.dp))
         }
-        CategoryRow("Languages", "বাংলা (Obadh phonetic)\nEnglish (US) (QWERTY)", helium314.keyboard.latin.R.drawable.obadh_ic_translate) { onOpen(AppScreen.Languages) }
-        CategoryRow("Learn to type", "Writing guide and a typing game", helium314.keyboard.latin.R.drawable.obadh_ic_book) { onOpen(AppScreen.Learn) }
+        CategoryRow("Languages", "বাংলা, English (US)", helium314.keyboard.latin.R.drawable.obadh_ic_translate) { onOpen(AppScreen.Languages) }
+        CategoryRow("Learn to type", "Writing guide and practice", helium314.keyboard.latin.R.drawable.obadh_ic_book) { onOpen(AppScreen.Learn) }
         CategoryRow("Preferences", null, helium314.keyboard.latin.R.drawable.obadh_ic_tune) { onOpen(AppScreen.Preferences) }
         CategoryRow("Theme", null, helium314.keyboard.latin.R.drawable.obadh_ic_palette) { onOpen(AppScreen.Appearance) }
         CategoryRow("Corrections & suggestions", null, helium314.keyboard.latin.R.drawable.obadh_ic_spellcheck) { onOpen(AppScreen.Correction) }
@@ -119,7 +119,7 @@ private fun SettingsSearchPane(query: String, onQuery: (String) -> Unit, onOpen:
     )
     val results = remember(query) { searchSettings(query) }
     when {
-        query.isBlank() -> PreferenceNote("Search by name, description or related words, like vibration, clipboard or swipe.")
+        query.isBlank() -> PreferenceNote("Try “vibration” or “clipboard”.")
         results.isEmpty() -> PreferenceNote("No settings match \u201C${query.trim()}\u201D.")
         else -> results.forEach { e ->
             PreferenceItem(
@@ -216,12 +216,12 @@ internal fun KeyboardOptionsScreen(screen: AppScreen, prefs: KeyboardPreferences
         when (screen) {
             AppScreen.Preferences -> {
                 PreferenceHeading("Layout")
-                PrefToggle("Number row", "Show a number row in both languages", prefs.numberRow) { prefs.numberRow = it }
-                PrefToggle("Language switch key", "Tap the globe to switch between Bangla and English", prefs.languageKey) { prefs.languageKey = it }
-                PrefToggle("Emoji switch key", "Show a separate emoji key beside the space bar", prefs.emojiKey) { prefs.emojiKey = it }
+                PrefToggle("Number row", "Show in both languages", prefs.numberRow) { prefs.numberRow = it }
+                PrefToggle("Language switch key", "Show the globe next to the space bar", prefs.languageKey) { prefs.languageKey = it }
+                PrefToggle("Emoji switch key", "Show next to the space bar", prefs.emojiKey) { prefs.emojiKey = it }
                 ChoiceRow("Keyboard height", listOf("Short", "Default", "Tall"), prefs.keyboardHeight) { prefs.keyboardHeight = it }
                 ChoiceRow("Tablet layout", listOf("Automatic", "Full width", "Split"), prefs.tabletLayout) { prefs.tabletLayout = it }
-                PreferenceNote("Automatic splits wide tablet keyboards. Use the keyboard toolbar for one-handed, floating and text editing modes.")
+                PreferenceNote("Automatic splits wide tablet layouts. Find one-handed, floating and editing modes in the toolbar.")
                 PreferenceHeading("Key press")
                 ChoiceRow("Vibration strength", listOf("Off", "Light", "Medium", "Strong"), prefs.hapticStrength) {
                     prefs.hapticStrength = it
@@ -238,40 +238,40 @@ internal fun KeyboardOptionsScreen(screen: AppScreen, prefs: KeyboardPreferences
                 PreferenceHeading("Your languages")
                 PreferenceItem(content = { Text("বাংলা") }, supportingContent = { Text("Obadh phonetic · QWERTY") })
                 PreferenceItem(content = { Text("English") }, supportingContent = { Text("English (US) · QWERTY") })
-                PreferenceNote("Tap the globe or swipe the space bar to switch. Hold the space bar to choose a language. Your current word is kept when you switch.")
-                PrefToggle("Language switch key", "Show the globe beside the space bar", prefs.languageKey) { prefs.languageKey = it }
-                PrefToggle("Swipe to switch language", "Swipe the space bar for Bangla or English", prefs.spaceSwipeLanguage) { prefs.spaceSwipeLanguage = it }
+                PreferenceNote("Hold the space bar to choose a language. Switching keeps the current word.")
+                PrefToggle("Language switch key", "Show the globe next to the space bar", prefs.languageKey) { prefs.languageKey = it }
+                PrefToggle("Swipe to switch language", "Swipe across the space bar", prefs.spaceSwipeLanguage) { prefs.spaceSwipeLanguage = it }
             }
             AppScreen.Correction -> {
                 PreferenceHeading("Bangla")
-                PrefToggle("Auto-correction", "Insert the word you most likely meant when you press space", prefs.autoInsertCorrections) { prefs.autoInsertCorrections = it }
-                PreferenceNote("Backspace right after a correction puts back what you typed, and Obadh keeps that spelling from then on. Tapping the quoted spelling keeps it too. English loanwords still use their Bangla spelling when auto-correction is off.")
+                PrefToggle("Auto-correction", "Apply corrections when you press space", prefs.autoInsertCorrections) { prefs.autoInsertCorrections = it }
+                PreferenceNote("Tap the quoted spelling to keep it, or press backspace right after a correction. Known English loanwords use Bangla spelling even with auto-correction off.")
                 PreferenceHeading("English")
                 PrefToggle("Auto-correction", "Correct English spelling when you press space", prefs.englishAutoCorrection) { prefs.englishAutoCorrection = it }
-                PrefToggle("Spelling suggestions", "Show suggestions from the built-in English dictionary", prefs.englishSpelling) { prefs.englishSpelling = it }
+                PrefToggle("Spelling suggestions", "Use the built-in English dictionary", prefs.englishSpelling) { prefs.englishSpelling = it }
                 PrefToggle("Auto-capitalization", "Capitalize the first word of a sentence", prefs.autoCapitalize) { prefs.autoCapitalize = it }
                 PreferenceHeading("Personalization")
-                PrefToggle("Learn from typing", "Keep learned words on this device in both languages. Passwords and incognito typing are excluded.", prefs.learnWords) { prefs.learnWords = it }
+                PrefToggle("Learn from typing", "Save words on this device. Off in password fields and incognito mode.", prefs.learnWords) { prefs.learnWords = it }
                 PreferenceHeading("Punctuation")
                 PrefToggle("Double-space full stop", "Insert । in Bangla or a period in English", prefs.doubleSpacePeriod) { prefs.doubleSpacePeriod = it }
             }
             AppScreen.Gestures -> {
                 SwipeTypingPreference()
-                PrefToggle("Swipe to switch language", "Swipe the space bar for Bangla or English", prefs.spaceSwipeLanguage) { prefs.spaceSwipeLanguage = it }
-                PrefToggle("Gesture cursor control", "Hold the space bar, then slide to move the cursor", prefs.spaceTrackpad) { prefs.spaceTrackpad = it }
+                PrefToggle("Swipe to switch language", "Swipe across the space bar", prefs.spaceSwipeLanguage) { prefs.spaceSwipeLanguage = it }
+                PrefToggle("Gesture cursor control", "Hold and drag the space bar to move the cursor", prefs.spaceTrackpad) { prefs.spaceTrackpad = it }
                 PrefToggle("Gesture delete", "Slide left from backspace to select and delete words", prefs.swipeToDelete) { prefs.swipeToDelete = it }
             }
             AppScreen.Emoji -> {
                 ChoiceRow("Search language", listOf("English", "বাংলা"), if (prefs.emojiSearchBangla) 1 else 0) { prefs.emojiSearchBangla = it == 1 }
-                PreferenceNote("Both languages work in emoji search. This chooses the starting keyboard language; swipe the space bar to switch.")
+                PreferenceNote("Set the starting language. Swipe the space bar to switch during emoji search.")
             }
             AppScreen.Advanced -> {
                 PreferenceHeading("Additional controls")
-                PrefToggle("Volume key cursor control", "Volume buttons move the cursor instead of changing volume while typing", prefs.volumeKeyCursor) { prefs.volumeKeyCursor = it }
-                PrefToggle("Cut, copy and paste shortcuts", "Hold X, C or V to choose Cut, Copy or Paste. Use Android selection or the keyboard toolbar to select text.", prefs.clipboardKeys) { prefs.clipboardKeys = it }
-                PrefToggle("Pair brackets and quotes", "Insert both characters and place the cursor between them", prefs.autoPairs) { prefs.autoPairs = it }
+                PrefToggle("Volume key cursor control", "Use volume buttons to move the cursor while typing", prefs.volumeKeyCursor) { prefs.volumeKeyCursor = it }
+                PrefToggle("Cut, copy and paste shortcuts", "Hold X, C or V for Cut, Copy or Paste. Select text with Android or the keyboard toolbar.", prefs.clipboardKeys) { prefs.clipboardKeys = it }
+                PrefToggle("Pair brackets and quotes", "Put the cursor between the pair", prefs.autoPairs) { prefs.autoPairs = it }
                 PreferenceHeading("Input behavior")
-                PrefToggle("Adapt to input fields", "Type English in email and web address fields. Passwords always stay literal; Android chooses number and phone layouts.", prefs.smartFields) { prefs.smartFields = it }
+                PrefToggle("Adapt to input fields", "Use English for email and web addresses. Passwords are entered as typed. Android chooses number and phone layouts.", prefs.smartFields) { prefs.smartFields = it }
                 PrefToggle("Return key actions", "Show Search, Next or Done when the app requests it", prefs.returnActionKey) { prefs.returnActionKey = it }
                 PrefToggle("Space returns to letters", "Leave the symbols page when you press space", prefs.spaceLeavesSymbols) { prefs.spaceLeavesSymbols = it }
             }

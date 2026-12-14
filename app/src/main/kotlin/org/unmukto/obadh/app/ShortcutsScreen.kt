@@ -45,13 +45,11 @@ fun ShortcutsScreen(prefs: KeyboardPreferences, onBack: () -> Unit) {
     SettingsScaffold("Text shortcuts", onBack, actions = {
         IconButton(onClick = { editing = "" }) { Symbol(R.drawable.ic_add, "Add shortcut") }
     }) {
-        PrefToggle("Use text shortcuts", "Expand a shortcut when you press space or return", prefs.textShortcutsEnabled) { prefs.textShortcutsEnabled = it }
-        PreferenceNote("Shortcuts work in Bangla and English. They are case-sensitive and stay on this device.")
+        PrefToggle("Use text shortcuts", "Expand with space or return", prefs.textShortcutsEnabled) { prefs.textShortcutsEnabled = it }
+        PreferenceNote("Shortcuts are case-sensitive and stored on this device. They work in Bangla and English.")
         if (items.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("No shortcuts yet", style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
-                Text("Save a phrase you often type, like your email address.", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(16.dp))
                 FilledTonalButton(onClick = { editing = "" }) { Text("Add shortcut") }
             }
@@ -111,12 +109,12 @@ private fun ShortcutEditor(
                         saveFailed = false
                     },
                     label = { Text("Shortcut") }, placeholder = { Text("@@") },
-                    supportingText = { Text(if (duplicate) "This shortcut already exists" else "Type this, then space or return, to insert the phrase") },
+                    supportingText = { Text(if (duplicate) "This shortcut already exists" else "Type the shortcut, then press space or return") },
                     isError = duplicate, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii), modifier = Modifier.fillMaxWidth(),
                 )
                 if (full || saveFailed) {
-                    Text("You can save up to ${TextShortcuts.MAX_ITEMS} shortcuts. Delete one before adding another.",
+                    Text("Limit reached (${TextShortcuts.MAX_ITEMS}). Delete a shortcut to add another.",
                         Modifier.padding(top = 12.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
                 if (existing != null) {

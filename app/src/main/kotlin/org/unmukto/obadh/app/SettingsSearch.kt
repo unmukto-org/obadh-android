@@ -25,7 +25,7 @@ internal object SettingsIndex {
     val all: List<SettingEntry> = listOf(
         // Top-level categories.
         entry("Languages", "Bangla and English keyboards", AppScreen.Languages, keywords = "bangla bengali english language"),
-        entry("Learn to type", "Writing guide and a typing game", AppScreen.Learn, keywords = "guide tutorial lesson practice game phonetic how to write"),
+        entry("Learn to type", "Writing guide and practice", AppScreen.Learn, keywords = "guide tutorial lesson practice game phonetic how to write"),
         entry("Preferences", "Layout and key press", AppScreen.Preferences, keywords = "layout keys"),
         entry("Theme", "Colors, gradients and keyboard photo", AppScreen.Appearance, keywords = "appearance color colour dark light mode gradient photo background wallpaper"),
         entry("Corrections & suggestions", "Auto-correction, spelling and learning", AppScreen.Correction, keywords = "autocorrect typo spell"),
@@ -33,15 +33,15 @@ internal object SettingsIndex {
         entry("Clipboard", "Clipboard history", AppScreen.Clipboard, keywords = "copy paste"),
         entry("Text shortcuts", "Expand short phrases as you type", AppScreen.Shortcuts, keywords = "snippet expansion abbreviation macro"),
         entry("Emoji", "Emoji search language", AppScreen.Emoji),
-        entry("Voice typing", "Speak Bangla; recognized on this device", AppScreen.Voice, keywords = "microphone mic dictation dictate speech speak talk model download"),
+        entry("Voice typing", "Bangla dictation", AppScreen.Voice, keywords = "microphone mic dictate speech speak talk model download"),
         entry("Privacy", "On-device processing and stored data", AppScreen.Privacy, keywords = "data delete security"),
-        entry("About", "Version, licenses and acknowledgments", AppScreen.About, keywords = "version build license open source klipy engine"),
+        entry("About", "Version and licenses", AppScreen.About, keywords = "version build license acknowledgments open source klipy engine"),
         entry("Advanced settings", "Additional controls and input behavior", AppScreen.Advanced, keywords = "more"),
 
         // Preferences
-        entry("Number row", "Show a number row in both languages", AppScreen.Preferences, "Layout", "digits numbers"),
-        entry("Language switch key", "Tap the globe to switch between Bangla and English", AppScreen.Preferences, "Layout", "globe"),
-        entry("Emoji switch key", "Show a separate emoji key beside the space bar", AppScreen.Preferences, "Layout", "smiley"),
+        entry("Number row", "Show in both languages", AppScreen.Preferences, "Layout", "digits numbers"),
+        entry("Language switch key", "Globe next to the space bar", AppScreen.Preferences, "Layout", "bangla english"),
+        entry("Emoji switch key", "Emoji key next to the space bar", AppScreen.Preferences, "Layout", "smiley"),
         entry("Keyboard height", "Short, default or tall", AppScreen.Preferences, "Layout", "size resize"),
         entry("Tablet layout", "Automatic, full width or split", AppScreen.Preferences, "Layout", "split thumb"),
         entry("Vibration strength", "Off, light, medium or strong", AppScreen.Preferences, "Key press", "haptic vibrate buzz feedback"),
@@ -53,16 +53,16 @@ internal object SettingsIndex {
         entry("Swipe to switch language", "Swipe the space bar for Bangla or English", AppScreen.Languages, keywords = "space bar"),
 
         // Corrections & suggestions
-        entry("Auto-correction", "Insert the word you most likely meant when you press space", AppScreen.Correction, "Bangla", "autocorrect bangla"),
+        entry("Auto-correction", "Apply corrections when you press space", AppScreen.Correction, "Bangla", "autocorrect bangla"),
         entry("Auto-correction", "Correct English spelling when you press space", AppScreen.Correction, "English", "autocorrect english"),
-        entry("Spelling suggestions", "Show suggestions from the built-in English dictionary", AppScreen.Correction, "English", "dictionary"),
+        entry("Spelling suggestions", "Built-in English dictionary", AppScreen.Correction, "English", "dictionary"),
         entry("Auto-capitalization", "Capitalize the first word of a sentence", AppScreen.Correction, "English", "capital uppercase"),
-        entry("Learn from typing", "Keep learned words on this device in both languages", AppScreen.Correction, "Personalization", "personal dictionary words incognito"),
+        entry("Learn from typing", "Save words on this device", AppScreen.Correction, "Personalization", "personal dictionary learned words incognito bangla english"),
         entry("Double-space full stop", "Insert । in Bangla or a period in English", AppScreen.Correction, "Punctuation", "period dari"),
 
         // Glide typing
         entry("Swipe typing", "Slide across letters to write words", AppScreen.Gestures, keywords = "glide download decoder"),
-        entry("Gesture cursor control", "Hold the space bar, then slide to move the cursor", AppScreen.Gestures, keywords = "trackpad touchpad move cursor hold"),
+        entry("Gesture cursor control", "Hold and drag the space bar", AppScreen.Gestures, keywords = "trackpad touchpad move cursor hold"),
         entry("Gesture delete", "Slide left from backspace to select and delete words", AppScreen.Gestures, keywords = "backspace"),
 
         // Emoji
@@ -71,7 +71,7 @@ internal object SettingsIndex {
         // Advanced
         entry("Volume key cursor control", "Volume buttons move the cursor while typing", AppScreen.Advanced, "Additional controls"),
         entry("Cut, copy and paste shortcuts", "Hold X, C or V to choose Cut, Copy or Paste", AppScreen.Advanced, "Additional controls", "clipboard"),
-        entry("Pair brackets and quotes", "Insert both characters and place the cursor between them", AppScreen.Advanced, "Additional controls", "parentheses auto close"),
+        entry("Pair brackets and quotes", "Put the cursor between the pair", AppScreen.Advanced, "Additional controls", "parentheses auto close"),
         entry("Adapt to input fields", "Type English in email and web address fields", AppScreen.Advanced, "Input behavior", "smart fields password url email"),
         entry("Return key actions", "Show Search, Next or Done when the app requests it", AppScreen.Advanced, "Input behavior", "enter"),
         entry("Space returns to letters", "Leave the symbols page when you press space", AppScreen.Advanced, "Input behavior", "symbols"),
@@ -81,11 +81,11 @@ internal object SettingsIndex {
         entry("Delete clipboard history", "Remove all items stored by Obadh", AppScreen.Clipboard, keywords = "clear erase"),
 
         // Text shortcuts
-        entry("Use text shortcuts", "Expand a shortcut when you press space or return", AppScreen.Shortcuts),
+        entry("Use text shortcuts", "Expand with space or return", AppScreen.Shortcuts),
 
         // Theme
         entry("Key borders", "Show borders around keys", AppScreen.Appearance, keywords = "outline"),
-        entry("Keyboard photo", "Use your own photo as the keyboard background", AppScreen.Appearance, keywords = "image picture custom"),
+        entry("Keyboard photo", "Photo background", AppScreen.Appearance, keywords = "image picture custom"),
 
         // Privacy
         entry("Delete learned words", "Reset personal suggestions", AppScreen.Privacy, keywords = "clear erase personal dictionary"),
@@ -94,7 +94,7 @@ internal object SettingsIndex {
         entry("Online GIFs & stickers", "Search KLIPY from the keyboard", null, keywords = "gif sticker klipy media"),
         entry("Clear local recents & thumbnails", "Remove recent GIF and sticker references", null, keywords = "delete cache"),
 
-        entry("Privacy policy", "The published privacy policy for Obadh", AppScreen.Privacy, keywords = "data collection klipy"),
+        entry("Privacy policy", "Open on the web", AppScreen.Privacy, keywords = "data collection klipy"),
 
         // About
         entry("Build details", "Version and build information", AppScreen.About, keywords = "version copy"),
