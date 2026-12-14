@@ -274,6 +274,20 @@ def apply(main, replace):
         '        val removed = cache.size\n        cache.forEach { it.filename?.let { name -> File(clipFilesDir, name).delete() } }\n'
         '        cache.clear()\n        listener?.onClipsRemoved(0, removed)\n        db.writableDatabase.delete(TABLE, null, null)')
     emoji = base / 'keyboard/emoji/EmojiSearchActivity.kt'
+    replace(emoji,
+        '    private var keyHeight by Delegates.notNull<Float>()\n    private var firstKey: Key? = null\n    private var pressedKey: Key? = null',
+        '    private var keyHeight by Delegates.notNull<Float>()\n    private var pressedKey: Key? = null')
+    replace(emoji,
+        '                                keyboardActions = KeyboardActions(onDone = {\n'
+        '                                    if (Settings.getValues().mAutoCorrectEnabled) pressedKey = firstKey\n'
+        '                                    finish()\n'
+        '                                }),',
+        '                                keyboardActions = KeyboardActions(onDone = { finish() }),')
+    replace(emoji, '        keyboard.removeAllKeys()\n        firstKey = null\n        pressedKey = null',
+        '        keyboard.removeAllKeys()\n        pressedKey = null')
+    replace(emoji,
+        '            keyboard.addKeyLast(key)\n            if (firstKey == null) firstKey = key\n        }',
+        '            keyboard.addKeyLast(key)\n        }')
     replace(emoji, '        hintLocales = LocaleList(DictionaryInfoUtils.getLocalesWithEmojiDicts(this).map { Locale(it.toLanguageTag()) })',
         '        hintLocales = if (helium314.keyboard.latin.obadh.ObadhExtensions.current?.emojiSearchBangla == true) LocaleList(Locale("bn-BD"))\n'
         '            else LocaleList(Locale("en-US"))')

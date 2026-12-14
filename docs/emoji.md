@@ -71,7 +71,8 @@ Emoji search, in the panel's search field and inline in the bar, asks Obadh firs
 
 The host's own emoji dictionaries add their results after Obadh's in the panel's
 search, and answer inline search only when Obadh finds nothing. Settings › Search
-Language sets the search field's input language.
+Language sets the search field's input language. Tap a result to insert it.
+**Done** closes the search and returns to the draft.
 
 ## Verification
 
