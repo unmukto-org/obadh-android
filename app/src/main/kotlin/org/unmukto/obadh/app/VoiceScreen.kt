@@ -56,16 +56,16 @@ fun VoiceScreen(onBack: () -> Unit) {
         blocked = !allowed && (context as? Activity)?.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO) == false
     }
     SettingsScaffold("Voice typing", onBack) {
-        PreferenceNote("Speak Bangla and Obadh writes it. Speech is recognized on this device. Audio is never stored and never sent anywhere.")
         if (!org.unmukto.obadh.BuildConfig.VOICE_TYPING) {
-            PreferenceNote("This build of Obadh does not include voice typing.")
+            PreferenceNote("Voice typing is unavailable in this version.")
             return@SettingsScaffold
         }
+        PreferenceNote("Bangla speech is recognized on this device. Audio is never saved or sent.")
         PreferenceHeading("Speech model")
         val total = megabytes(VoiceModel.TOTAL_BYTES)
         when (status.phase) {
             VoiceModelPhase.READY -> {
-                PreferenceItem(content = { Text("Bangla speech model") }, supportingContent = { Text("Ready · $total on this device") })
+                PreferenceItem(content = { Text("Bangla speech model") }, supportingContent = { Text("Ready · $total") })
                 TextButton(onClick = { deleting = true }, modifier = Modifier.padding(horizontal = 8.dp)) {
                     Text("Delete speech model", color = MaterialTheme.colorScheme.error)
                 }
@@ -77,7 +77,7 @@ fun VoiceScreen(onBack: () -> Unit) {
                 Spacer(Modifier.height(8.dp))
                 Text(if (status.phase == VoiceModelPhase.DOWNLOADING) "Downloading the speech model · ${(progress * 100).toInt()}%" else status.message,
                     style = MaterialTheme.typography.bodyMedium)
-                Text("You can leave this screen. A cancelled download continues from where it stopped.", style = MaterialTheme.typography.bodySmall)
+                Text("Downloads in the background. Resume later if you cancel.", style = MaterialTheme.typography.bodySmall)
                 TextButton(onClick = { scope.launch(Dispatchers.IO) { downloads.cancel() } }) { Text("Cancel download") }
             }
             VoiceModelPhase.NOT_DOWNLOADED, VoiceModelPhase.FAILED -> {
@@ -85,29 +85,28 @@ fun VoiceScreen(onBack: () -> Unit) {
                     PreferenceItem(content = { Text("Couldn't download the speech model", color = MaterialTheme.colorScheme.error) },
                         supportingContent = { Text(status.message) })
                 PreferenceItem(content = { Text("Bangla speech model") },
-                    supportingContent = { Text("$total, downloaded once from github.com/unmukto-org/obadh-speech. Obadh checks every file before using it." +
-                        if (status.bytes > 0) " ${megabytes(status.bytes)} already downloaded." else "") })
+                    supportingContent = { Text(if (status.bytes > 0) "${megabytes(status.bytes)} of $total downloaded" else "$total · One-time download") })
                 Button(onClick = { scope.launch(Dispatchers.IO) { downloads.start() } }, modifier = Modifier.padding(horizontal = 16.dp)) {
                     Text(if (status.phase == VoiceModelPhase.FAILED) "Retry download" else if (status.bytes > 0) "Continue download" else "Download")
                 }
             }
         }
         PreferenceHeading("Microphone")
-        if (granted) PreferenceItem(content = { Text("Microphone") }, supportingContent = { Text("Allowed. Obadh listens only while you dictate.") })
+        if (granted) PreferenceItem(content = { Text("Microphone") }, supportingContent = { Text("Allowed") })
         else {
             PreferenceItem(content = { Text("Microphone") },
-                supportingContent = { Text(if (blocked) "Not allowed. Allow the microphone for Obadh in Android settings." else "Not allowed yet. Obadh listens only while you dictate.") })
+                supportingContent = { Text(if (blocked) "Allow access in Android settings" else "Not allowed") })
             Button(onClick = {
                 if (blocked) context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
                 else ask.launch(Manifest.permission.RECORD_AUDIO)
             }, modifier = Modifier.padding(horizontal = 16.dp)) { Text(if (blocked) "Open Android settings" else "Allow microphone") }
         }
-        PreferenceHeading("Using it")
-        PreferenceNote("Tap the microphone on the keyboard and speak. Tap it again to stop. Words appear as you speak; the last one is underlined until it settles. While you dictate, the punctuation keys add marks and the full stop gives the daari (।). Any other key ends the dictation and keeps its text. Voice typing is unavailable in password fields.")
+        PreferenceHeading("Dictation")
+        PreferenceNote("Tap the keyboard microphone to start or stop. Punctuation keys add marks, including ।. Other keys stop dictation and keep the text. Unavailable in password fields.")
     }
     if (deleting) {
         AlertDialog(onDismissRequest = { deleting = false }, title = { Text("Delete the speech model?") },
-            text = { Text("Voice typing will ask to download it again.") },
+            text = { Text("Download the model again to use voice typing.") },
             confirmButton = { TextButton(onClick = {
                 deleting = false
                 scope.launch(Dispatchers.IO) { downloads.delete() }

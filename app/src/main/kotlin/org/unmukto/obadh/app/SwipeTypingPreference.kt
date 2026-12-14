@@ -23,7 +23,7 @@ fun SwipeTypingPreference() {
     if (!helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) return
     if (Binaries.forDevice() == null) {
         PreferenceItem(content = { Text("Swipe typing") },
-            supportingContent = { Text("Swipe typing isn't available on this device yet.") })
+            supportingContent = { Text("Unavailable on this device") })
         return
     }
     val app = LocalContext.current.applicationContext
@@ -42,7 +42,7 @@ fun SwipeTypingPreference() {
             }
         }
     }
-    ToggleRow("Swipe typing", enabled || status.busy, "Slide across letters to write Bangla and English words. For Bangla, swipe the phonetic spelling.") { checked ->
+    ToggleRow("Swipe typing", enabled || status.busy, "Slide across the letters you would tap") { checked ->
         if (!checked) {
             enabled = false
             scope.launch(Dispatchers.IO) { downloads.cancel(); downloads.setEnabled(false) }
@@ -62,7 +62,7 @@ fun SwipeTypingPreference() {
                 SwipePhase.Downloading -> if (progress != null) "Downloading swipe typing · ${(progress * 100).toInt()}%" else "Downloading swipe typing"
                 else -> status.message
             }, style = MaterialTheme.typography.bodyMedium)
-            Text("You can leave this screen. Android will finish the download in the background.", style = MaterialTheme.typography.bodySmall)
+            Text("Downloads in the background.", style = MaterialTheme.typography.bodySmall)
             TextButton(onClick = { scope.launch(Dispatchers.IO) { downloads.cancel(); downloads.setEnabled(false) } }) { Text("Cancel download") }
         }
     } else if (status.phase == SwipePhase.Failed) {
@@ -74,7 +74,7 @@ fun SwipeTypingPreference() {
         AlertDialog(
             onDismissRequest = { confirm = false },
             title = { Text("Download swipe typing?") },
-            text = { Text("Bangla and English swipe typing need Google's optional library (about 1 MB). Android will download it in the background and Obadh will verify it before use.") },
+            text = { Text("Swipe typing in Bangla and English requires a one-time download of Google's library (about 1 MB).") },
             confirmButton = { TextButton(onClick = {
                 confirm = false
                 scope.launch(Dispatchers.IO) { downloads.start() }

@@ -93,21 +93,20 @@ fun AboutScreen(onBack: () -> Unit) {
             }
         }
         PreferenceItem(content = { Text("Version") }, supportingContent = { Text(AppBuildInfo.version) })
-        PreferenceItem(content = { Text("Made by Unmukto") }, supportingContent = { Text("Obadh brings fast Bangla phonetic typing, corrections, suggestions and personal vocabulary to Android.") })
-        PreferenceItem(content = { Text("Obadh Engine") }, supportingContent = { Text("Our Bangla language engine powers transliteration, autocorrect, suggestions and Bangla emoji search, on your device. Tap for licenses.") }, onClick = { engineLicenses = true })
+        PreferenceItem(content = { Text("Made by Unmukto") })
+        PreferenceItem(content = { Text("Obadh Engine") }, supportingContent = { Text("Licenses and data sources") }, onClick = { engineLicenses = true })
         PreferenceHeading("Open-source acknowledgments")
-        PreferenceItem(content = { Text("Android keyboard foundation") }, supportingContent = { Text("HeliBoard / AOSP (GPLv3), adapted for Obadh's unified Bangla and English keyboard.") })
-        PreferenceNote("Optional swipe typing uses a separately downloaded Google decoder. Obadh supplies its own Bangla phonetic vocabulary. The decoder is not part of the open-source app.")
-        PreferenceItem(content = { Text("Voice typing") }, supportingContent = { Text("sherpa-onnx and ONNX Runtime recognize speech on your device with the vosk-model-small-streaming-bn model by Alpha Cephei (Apache-2.0), quantized by Obadh. Tap for licenses.") }, onClick = { voiceLicenses = true })
+        PreferenceItem(content = { Text("Android keyboard foundation") }, supportingContent = { Text("HeliBoard / AOSP (GPLv3)") })
+        PreferenceNote("Swipe typing uses a separately downloaded Google decoder with Obadh's Bangla vocabulary. The decoder is not part of the open-source app.")
+        PreferenceItem(content = { Text("Voice typing") }, supportingContent = { Text("Licenses") }, onClick = { voiceLicenses = true })
         PreferenceItem(
             content = { Text("Build details") },
-            supportingContent = { Text(if (details) "Tap to hide" else "Technical information for support") },
             onClick = { details = !details },
             highlightKey = "Build details",
         )
         PreferenceHeading("Online media")
         // The credit, KLIPY's terms and its privacy policy live on the GIFs & stickers page.
-        PreferenceItem(content={ Text("KLIPY") },supportingContent={ Text("Provides the optional GIFs and stickers. ${org.unmukto.obadh.media.MEDIA_INDEPENDENCE}") },onClick={
+        PreferenceItem(content={ Text("KLIPY") },supportingContent={ Text("GIFs and stickers") },onClick={
             context.startActivity(android.content.Intent(context,org.unmukto.obadh.media.MediaSettingsActivity::class.java))
         })
         if (details) {
@@ -194,12 +193,14 @@ fun PrivacyScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     SettingsScaffold("Privacy", onBack, snackbar = snackbar) {
         PreferenceHeading("On-device processing")
-        PreferenceNote("Transliteration, autocorrect, suggestions and emoji search work on your device. Ordinary typing, surrounding editor text and clipboard data are never sent to KLIPY. Optional online GIF/sticker searches and accepted shares go to KLIPY only after you enable the feature, using a random identifier for this installation. Online media is unavailable in password and incognito fields. Voice typing uses the microphone only while you dictate and recognizes speech on your device: audio is never stored or sent. Its speech model is downloaded once, when you ask for it." +
-            if (helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) " Swipe-typing downloads use the network only when requested." else "")
+        PreferenceNote("Typing and emoji search run on this device. Speech is recognized here too. Obadh uses the microphone only while you dictate and never saves or sends audio. The speech model downloads on request." +
+            if (helium314.keyboard.latin.obadh.ObadhSwipeCompatibility.downloadsAllowed()) " The swipe typing library also downloads on request." else "")
+        PreferenceHeading("GIFs and stickers")
+        PreferenceNote("If enabled, Obadh sends searches, items you share and a random ID to KLIPY. No other typing, surrounding text or clipboard data is sent. Unavailable in password and incognito fields.")
         PreferenceHeading("Stored data")
-        PreferenceNote("Obadh stores learned words, recent emoji, text shortcuts, clipboard history and an optional resized keyboard photo in private storage. GIF/sticker recents retain references and a bounded thumbnail cache; original animations are fetched for each send and are never written to disk. Clear local media recents from GIFs & stickers settings. Clipboard collection excludes password fields, incognito mode and items marked sensitive.")
+        PreferenceNote("Learned words, recent emoji, shortcuts, clipboard history and your keyboard photo stay on this device. Clipboard history excludes sensitive items, password fields and incognito mode. Clear GIF and sticker links and thumbnails in GIFs & stickers.")
         PreferenceHeading("Keyboard access")
-        PreferenceNote("Android warns that any keyboard can read what you type. Obadh uses this access to enter and correct text, with all processing on your device.")
+        PreferenceNote("Android warns that keyboards can read what you type. Obadh uses this access to enter and correct text.")
         PreferenceItem(
             content = { Text("Privacy policy") },
             supportingContent = { Text("obadh.unmukto.org/privacy") },
@@ -209,13 +210,13 @@ fun PrivacyScreen(onBack: () -> Unit) {
         HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         PreferenceItem(
             content = { Text("Delete learned words", color = MaterialTheme.colorScheme.error) },
-            supportingContent = { Text("Reset personal suggestions. Built-in suggestions stay available.") },
+            supportingContent = { Text("Built-in suggestions stay available") },
             onClick = { confirming = true },
             highlightKey = "Delete learned words",
         )
     }
     if (confirming) {
-        ConfirmDeletion("Delete learned words?", "Your personal typing history will be removed. This can't be undone.",
+        ConfirmDeletion("Delete learned words?", "This can't be undone.",
             onDismiss = { confirming = false }, onConfirm = {
                 confirming = false
                 scope.launch {
@@ -233,17 +234,16 @@ fun ClipboardScreen(prefs: KeyboardPreferences, onBack: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     SettingsScaffold("Clipboard", onBack, snackbar = snackbar) {
-        PrefToggle("Clipboard history", "Keep copied text in the keyboard's clipboard panel", prefs.clipboardHistoryEnabled) { prefs.clipboardHistoryEnabled = it }
-        PreferenceNote("Saved items stay on this device. Turning history off stops collection; use Delete clipboard history to remove existing items.")
+        PrefToggle("Clipboard history", "Keep copied text in the keyboard's clipboard", prefs.clipboardHistoryEnabled) { prefs.clipboardHistoryEnabled = it }
+        PreferenceNote("Items stay on this device. Turning history off keeps existing items.")
         PreferenceItem(
             content = { Text("Delete clipboard history", color = MaterialTheme.colorScheme.error) },
-            supportingContent = { Text("Remove all items stored by Obadh") },
             onClick = { confirming = true },
             highlightKey = "Delete clipboard history",
         )
     }
     if (confirming) {
-        ConfirmDeletion("Delete clipboard history?", "All clipboard items stored by Obadh will be removed. This can't be undone.",
+        ConfirmDeletion("Delete clipboard history?", "This removes the items saved by Obadh and can't be undone.",
             onDismiss = { confirming = false }, onConfirm = {
                 confirming = false
                 scope.launch {

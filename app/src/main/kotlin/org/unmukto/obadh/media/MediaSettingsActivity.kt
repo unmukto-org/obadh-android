@@ -32,8 +32,7 @@ import org.unmukto.obadh.app.*
 
 /** The one sentence pair that says what reaches KLIPY; the opt-in dialog and the settings page share it. */
 internal const val MEDIA_PRIVACY_SUMMARY =
-    "Your searches and the items you send go to KLIPY with a random ID for this installation. " +
-    "Your typing, surrounding text and clipboard stay on this device."
+    "KLIPY receives your searches, items you share and a random ID. Other typing, surrounding text and clipboard data stay on this device."
 
 /** KLIPY API Terms §3: say the app is independently developed and not a KLIPY product. */
 internal const val MEDIA_INDEPENDENCE = "Obadh is independently developed by Unmukto. It is not a KLIPY product."
@@ -106,7 +105,6 @@ private fun MediaSettings(onBack: ()->Unit) {
         PreferenceNote(MEDIA_PRIVACY_SUMMARY)
         PreferenceHeading("On this device")
         PreferenceItem(content={ Text("Clear local recents & thumbnails",color=MaterialTheme.colorScheme.error) },
-            supportingContent={ Text("Recent GIFs, stickers and their previews") },
             onClick={ if(loaded)confirm=true },highlightKey="Clear local recents & thumbnails")
         PreferenceHeading("Terms & privacy")
         LinkRow("KLIPY privacy policy") { openLink("https://klipy.com/support/privacy-policy") }
@@ -122,15 +120,15 @@ private fun MediaSettings(onBack: ()->Unit) {
         AnimatedVisibility(details) {
             Column(Modifier.padding(bottom=8.dp)) {
                 for(line in listOf(
-                    "Online media is off in password and incognito fields.",
+                    "Unavailable in password and incognito fields.",
                     "Ads are disabled for Obadh.",
-                    "Recents keep small previews on this device, up to 6 MB. Full animations download each time you send one and are never saved.",
+                    "Previews use up to 6 MB. Full files download each time you send them and aren't saved.",
                     "KLIPY artwork and trademarks belong to their respective owners.",
                 )) Text(line,Modifier.padding(horizontal=16.dp,vertical=6.dp),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
-    if(confirm) AlertDialog(onDismissRequest={ confirm=false },title={ Text("Clear local recents?") },text={ Text("Recent GIFs, stickers and their previews are removed from this device. KLIPY's own records are managed under its privacy policy.") },
+    if(confirm) AlertDialog(onDismissRequest={ confirm=false },title={ Text("Clear local recents?") },text={ Text("Removes recents and previews from this device. KLIPY's records are covered by its privacy policy.") },
         confirmButton={ TextButton(onClick={ confirm=false;scope.launch { MediaPreferences.clear();MediaThumbnails.clear(context);snackbar.showSnackbar("Local recents and thumbnails cleared") } }) { Text("Clear") } },
         dismissButton={ TextButton(onClick={ confirm=false }) { Text("Cancel") } })
 }
