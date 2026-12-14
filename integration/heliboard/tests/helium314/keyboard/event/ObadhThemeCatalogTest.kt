@@ -31,6 +31,19 @@ class ObadhThemeCatalogTest {
             }
         }
     }
+    /** A mesh is a smooth background: a cell far from its neighbours is a sampled key label, which shows as a speck. */
+    @Test fun meshBackgroundsHaveNoIsolatedSpecks() {
+        val meshes=ObadhColors.catalog.mapNotNull { theme -> theme.mesh?.let { theme.id to it } }
+        assertEquals(5,meshes.size)
+        fun luma(c:Int)=(2126*(c shr 16 and 255)+7152*(c shr 8 and 255)+722*(c and 255))/10000.0
+        for((id,mesh) in meshes) for(y in 0 until 17) for(x in 0 until 17) {
+            val neighbours=(-1..1).flatMap { dy -> (-1..1).map { dx -> dy to dx } }.filter { it!=0 to 0 }
+                .map { (dy,dx) -> y+dy to x+dx }.filter { (j,i) -> j in 0 until 17 && i in 0 until 17 }
+                .map { (j,i) -> luma(mesh[j*17+i]) }.sorted()
+            val median=if(neighbours.size%2==1) neighbours[neighbours.size/2] else (neighbours[neighbours.size/2-1]+neighbours[neighbours.size/2])/2
+            assertTrue("$id cell ($y,$x) stands out from its neighbours", kotlin.math.abs(luma(mesh[y*17+x])-median)<=20.0)
+        }
+    }
     @Test fun photoOverlaysMatchMeasuredOpacityAndLegacyColorsRemainValid() {
         val photo=ObadhColors.palette("photo",false)
         assertEquals(0x4dffffff,photo.keys);assertEquals(0x0dffffff,photo.functional)
