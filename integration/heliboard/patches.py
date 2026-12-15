@@ -153,6 +153,12 @@ def apply(main, replace):
         '                settingsValues.mUsePersonalizedDicts && !locale.getLanguage().equals("bn"), false, "", this);')
     replace(ime, '                settingsValues.mUsePersonalizedDicts, true, "", this);',
         '                settingsValues.mUsePersonalizedDicts && !mDictionaryFacilitator.getMainLocale().getLanguage().equals("bn"), true, "", this);')
+    # Double space writes a dari in Bangla and a period in English, whatever the resources resolved to.
+    replace(logic,
+        '            final String textToInsert = inputTransaction.getSettingsValues().mSpacingAndPunctuations\n'
+        '                    .mSentenceSeparatorAndSpace;\n',
+        '            final String textToInsert = "bn".equals(inputTransaction.getSettingsValues().mLocale.getLanguage())\n'
+        '                    ? "\u0964 " : ". ";\n')
     replace(logic, '        return Character.isLetterOrDigit(codePoint)\n',
         '        return Character.isLetterOrDigit(codePoint)\n'
         '                || Character.getType(codePoint) == Character.COMBINING_SPACING_MARK\n'
