@@ -124,6 +124,10 @@ next one.
 - The release APK grows by 9.2 MB (24.3 to 33.4 MB): 7.0 MB for the larger, less
   compressible next-word model and 2.3 MB for the transliteration model. Installed
   apps use 6.8 MB more once the models are extracted.
+- A theme or keyboard height chosen in the app no longer goes back to the old one when
+  you switch to another keyboard and back. The keyboard reapplied the settings its
+  process read when it started; it now does that only on its first start, and keeps
+  the values the app sends it after that.
 
 ## v0.2.5 — 2026-10-28
 
