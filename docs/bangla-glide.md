@@ -37,7 +37,7 @@ Gesture commits use the existing editor and learning path: the decoder's top wor
 commits, and the personal store learns it as an automatic choice. The engine does
 not reorder glide candidates; that waits for a measurement showing it helps. The main model is
 read-only; incognito does not create another personal dictionary. Password,
-numeric and phone fields stay literal. Smart email/URL fields suppress Bangla
+numeric and phone fields stay literal. Smart email fields suppress Bangla
 gesture conversion under the same setting as tap typing. Disabling Swipe typing
 stops gesture queries in both languages. Enabling an installed decoder works
 without another download or an IME restart.

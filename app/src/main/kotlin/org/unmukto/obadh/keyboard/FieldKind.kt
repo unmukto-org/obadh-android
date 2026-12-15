@@ -6,14 +6,20 @@ import android.text.InputType
 enum class FieldKind(val forcesEnglish: Boolean = false) {
     TEXT,
     EMAIL(true),
-    URL(true),
+    /**
+     * Not forced into English. Android has no web search field type, so browsers mark their
+     * address bar, which is also their search box, as a web address: Chrome does it on purpose,
+     * to keep keyboards from autocorrecting addresses. A web address field follows the
+     * keyboard's language, so Bangla searches work there and English types addresses.
+     */
+    URL,
     PASSWORD(true),
     NAME,
     NUMBER,
     PHONE;
 
     companion object {
-        /** Typed as is: passwords, numbers and phones always; emails and URLs with smart fields on. */
+        /** Typed as is: passwords, numbers and phones always; emails with smart fields on. */
         fun literal(inputType: Int, smartFields: Boolean): Boolean {
             val field = ofInputType(inputType)
             return field == PASSWORD || field == NUMBER || field == PHONE || (smartFields && field.forcesEnglish)

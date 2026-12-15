@@ -27,8 +27,10 @@ editor boundaries. The root service subclasses the native service and adds only
 configuration, migration and optional volume-key cursor handling.
 
 Both languages use the same editor transactions for shortcuts and paired symbols.
-Email/URL fields use literal English when smart fields are enabled; passwords and
-numeric fields always remain literal. Mid-word phonetic edits own only the new
+Email fields use literal English when smart fields are enabled; passwords and
+numeric fields always remain literal. Web address fields follow the keyboard's
+language: Android has no web search field type, so browsers mark their address
+bar, which is also their search box, as a web address (`FieldKind.URL`). Mid-word phonetic edits own only the new
 fragment and preserve surrounding text. Return actions commit the current word
 before submitting. Double-space full stops accept Bangla combining marks and use
 native locale punctuation, including reversal by backspace.
@@ -69,7 +71,7 @@ the worker resynchronizes the session ahead of the next key, coalescing a burst 
 moves into one. A new field reports once the connection's caches hold its text, after
 `resetCachesUponCursorMove`. Only a field Obadh reads reports at all
 (`readsContext`: Bangla, and not a password, number, phone or, with smart fields,
-email or URL field: exactly the fields that show Bangla suggestions); the text of any
+email field: exactly the fields that show Bangla suggestions); the text of any
 other field is not even read for the engine: not for a key's suggestions, a commit's
 learning or a cursor move. The word before a space is read for a text shortcut only
 where shortcuts can expand (`shortcutsApply`), never in a password field. All these

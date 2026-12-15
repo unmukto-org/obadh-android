@@ -50,6 +50,16 @@ class FieldKindTest {
         assertFalse(FieldKind.learns("en", message, true, incognito = false, personalized = true))
     }
 
+    @Test fun aBrowserAddressBarTypesTheKeyboardsLanguage() {
+        // Chrome's address bar, which is also its search box (UrlBar.onCreateInputConnection).
+        val addressBar = text or InputType.TYPE_TEXT_VARIATION_URI or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+        for (smart in listOf(true, false)) {
+            assertFalse(FieldKind.literal(addressBar, smart))
+            assertTrue(FieldKind.readsContext("bn", addressBar, smart))
+            assertFalse(FieldKind.readsContext("en", addressBar, smart))
+        }
+    }
+
     @Test fun banglaTextIsReadAndOtherLanguagesAreNot() {
         val message = text or InputType.TYPE_TEXT_VARIATION_SHORT_MESSAGE or InputType.TYPE_TEXT_FLAG_MULTI_LINE
         assertTrue(FieldKind.readsContext("bn", message, true))
