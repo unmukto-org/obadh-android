@@ -116,6 +116,9 @@ next one.
 - Google Play builds (`-PplayStore`) leave out the optional swipe-library download,
   which Play does not allow, and call the gestures screen Gestures. GitHub builds
   keep the download. Release app bundles require `-PplayStore`.
+- GIFs and stickers no longer close the keyboard on Android 9 and 10. Those versions
+  read an animation's later frames from in-memory data on a thread that can't reach
+  it, which aborted the keyboard; tiles are decoded from a private file there instead.
 - The Privacy screen links the published privacy policy; settings search finds it.
 - About › Obadh Engine credits the training data of the transliteration and
   next-word models and the safety list's sources, with their license texts.
