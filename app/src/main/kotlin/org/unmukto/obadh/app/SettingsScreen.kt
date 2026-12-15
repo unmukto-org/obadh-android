@@ -271,7 +271,7 @@ internal fun KeyboardOptionsScreen(screen: AppScreen, prefs: KeyboardPreferences
                 PrefToggle("Cut, copy and paste shortcuts", "Hold X, C or V for Cut, Copy or Paste. Select text with Android or the keyboard toolbar.", prefs.clipboardKeys) { prefs.clipboardKeys = it }
                 PrefToggle("Pair brackets and quotes", "Put the cursor between the pair", prefs.autoPairs) { prefs.autoPairs = it }
                 PreferenceHeading("Input behavior")
-                PrefToggle("Adapt to input fields", "Use English for email and web addresses. Passwords are entered as typed. Android chooses number and phone layouts.", prefs.smartFields) { prefs.smartFields = it }
+                PrefToggle("Adapt to input fields", "Use English for email addresses. Passwords are entered as typed. Android chooses number and phone layouts.", prefs.smartFields) { prefs.smartFields = it }
                 PrefToggle("Return key actions", "Show Search, Next or Done when the app requests it", prefs.returnActionKey) { prefs.returnActionKey = it }
                 PrefToggle("Space returns to letters", "Leave the symbols page when you press space", prefs.spaceLeavesSymbols) { prefs.spaceLeavesSymbols = it }
             }
