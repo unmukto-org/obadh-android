@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Catch stale rendered themes after actual settings changes on the existing phone AVD.
 Requires installed debug APK, normal phone viewport, Pillow (already used by parity).
-Leaves Default / Follow system / key borders on after the test.
+Leaves Default / Follow system / key borders on and the Default height after the test.
 """
 import importlib.util
 import io
@@ -46,6 +46,58 @@ def apply(label, toggle_borders=False):
     if toggle_borders:
         choose('Key borders')
     choose('Apply')
+
+
+def reveal(label):
+    for _ in range(6):
+        if any(label in (x.get('text'), x.get('content-desc')) for x in n.screen().iter('node')):
+            return
+        n.shell('input', 'swipe', 540, 1600, 540, 800, 300)
+    raise AssertionError(f'{label} is not on the screen')
+
+
+def set_height(label):
+    n.shell('am', 'start', '-n', n.PACKAGE + '/.app.MainActivity', '-f', '0x10008000', '--es', 'screen', 'Preferences')
+    reveal('Keyboard height')
+    choose('Keyboard height')
+    choose(label)
+
+
+def keyboard_top():
+    """Where the keyboard window starts: the taller the keyboard, the smaller."""
+    return int(re.search(r'mGivenContentInsets=\[0,(\d+)\]', n.shell('dumpsys', 'window', 'InputMethod')).group(1))
+
+
+def keyboard_process():
+    return n.shell('pidof', n.PACKAGE + ':keyboard').strip()
+
+
+def survives_switching_keyboards():
+    """Switching to another keyboard and back starts the keyboard service again in the same
+    process. It must keep the settings the app sent it, not reapply the copy of obadh_prefs
+    the process read when it started: that put back old themes and heights until a reboot."""
+    set_height('Default')
+    apply('Default')
+    n.start('en')
+    # A fresh keyboard process reads Default and Default now, so both changes below differ from it.
+    n.command('restart')
+    n.start('en')
+    default_top = keyboard_top()
+    set_height('Tall')
+    n.start('en')
+    tall_top = keyboard_top()
+    assert tall_top < default_top, ('Tall did not apply', tall_top, default_top)
+    apply('Default Dark')
+    process = keyboard_process()
+    me = n.PACKAGE + '/.keyboard.ObadhInputMethodService'
+    other = next(x for x in n.shell('ime', 'list', '-s').split() if x != me)
+    n.shell('ime', 'set', other)
+    n.shell('ime', 'set', me)
+    for language in ('bn', 'en'):
+        colors(language, (30, 31, 32))
+    assert keyboard_top() == tall_top, ('height went back after switching keyboards', keyboard_top(), tall_top)
+    assert keyboard_process() == process, 'the keyboard process restarted, so this proves nothing'
+    print('PASS theme and height survive switching keyboards away and back', flush=True)
 
 
 def colors(language, expected=None):
@@ -97,8 +149,10 @@ def run():
             controls=colors(language)
             assert not controls['borders'],controls
             print('PASS',language,'borderless rendered theme',flush=True)
+        survives_switching_keyboards()
     finally:
         n.shell('cmd','uimode','night','no')
+        set_height('Default')
         controls=n.inspect()['controls']
         apply('System Auto',toggle_borders=not controls['borders'])
     print('Native appearance regressions passed.',flush=True)
