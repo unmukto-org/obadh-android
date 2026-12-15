@@ -72,7 +72,7 @@ internal object SettingsIndex {
         entry("Volume key cursor control", "Volume buttons move the cursor while typing", AppScreen.Advanced, "Additional controls"),
         entry("Cut, copy and paste shortcuts", "Hold X, C or V to choose Cut, Copy or Paste", AppScreen.Advanced, "Additional controls", "clipboard"),
         entry("Pair brackets and quotes", "Put the cursor between the pair", AppScreen.Advanced, "Additional controls", "parentheses auto close"),
-        entry("Adapt to input fields", "Type English in email and web address fields", AppScreen.Advanced, "Input behavior", "smart fields password url email"),
+        entry("Adapt to input fields", "Type English in email fields", AppScreen.Advanced, "Input behavior", "smart fields password email"),
         entry("Return key actions", "Show Search, Next or Done when the app requests it", AppScreen.Advanced, "Input behavior", "enter"),
         entry("Space returns to letters", "Leave the symbols page when you press space", AppScreen.Advanced, "Input behavior", "symbols"),
 

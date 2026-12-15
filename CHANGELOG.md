@@ -108,6 +108,10 @@ next one.
   deletes one character and keeps repeating, and the delete slide starts after 30 dp
   to the left; with swipe typing on, a word that starts on C or X is no longer taken
   over by the clipboard slide.
+- Bangla types in a browser's address bar, such as Chrome's, which is also its search
+  box. Android has no web search field type, so browsers mark it as a web address,
+  and Adapt to input fields typed English in every web address field. Those fields
+  now follow the keyboard's language; email fields still type English.
 - Target Android 16 (API 36), which Google Play requires for new apps and updates.
 - Google Play builds (`-PplayStore`) leave out the optional swipe-library download,
   which Play does not allow, and call the gestures screen Gestures. GitHub builds
