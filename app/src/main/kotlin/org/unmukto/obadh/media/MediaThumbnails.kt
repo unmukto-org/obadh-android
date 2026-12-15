@@ -53,19 +53,36 @@ object MediaThumbnails {
             @Suppress("DEPRECATION")
             val poster=if(reducedMotion && file.mime=="image/gif")Movie.decodeByteArray(data,0,data.size) else null
             if(poster!=null)poster(context,poster)
-            else if(Build.VERSION.SDK_INT>=28) {
-                ImageDecoder.decodeDrawable(ImageDecoder.createSource(ByteBuffer.wrap(data))) { decoder,info,_ ->
-                    if(info.size.width !in 1..256 || info.size.height !in 1..256)throw MediaException(MediaFailure.INVALID)
-                    decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
-                }
-            } else {
-                @Suppress("DEPRECATION")
-                val movie=if(file.mime=="image/gif")Movie.decodeByteArray(data,0,data.size) else null
-                if(movie!=null)poster(context,movie)
-                else android.graphics.drawable.BitmapDrawable(context.resources,BitmapFactory.decodeByteArray(data,0,data.size)
-                    ?: throw MediaException(MediaFailure.INVALID))
-            }
+            else if(Build.VERSION.SDK_INT>=30)animated(ImageDecoder.createSource(ByteBuffer.wrap(data)))
+            else if(Build.VERSION.SDK_INT>=28)fromFile(context,data,::animated) ?: still(context,file,data)
+            else still(context,file,data)
         }}
+    }
+    @androidx.annotation.RequiresApi(28)
+    private fun animated(source: ImageDecoder.Source): Drawable=ImageDecoder.decodeDrawable(source) { decoder,info,_ ->
+        if(info.size.width !in 1..256 || info.size.height !in 1..256)throw MediaException(MediaFailure.INVALID)
+        decoder.allocator=ImageDecoder.ALLOCATOR_SOFTWARE
+    }
+    /**
+     * Android 9 and 10 read an in-memory source again from the thread that decodes an animation's
+     * later frames. That thread has no Java environment, so the read aborts the keyboard process
+     * ("Failed to get JNIEnv"); Android 11 attaches it. A file is read natively: decode from a
+     * private copy and delete it at once, as the decoder holds its own descriptor. Null when the
+     * copy can't be written.
+     */
+    @androidx.annotation.RequiresApi(28)
+    private fun fromFile(context: Context,data: ByteArray,decode: (ImageDecoder.Source)->Drawable): Drawable? {
+        val copy=runCatching { File(directory(context).apply { mkdirs() },".tmp-${UUID.randomUUID()}").apply { writeBytes(data) } }
+            .getOrNull() ?: return null
+        return try { decode(ImageDecoder.createSource(copy)) } finally { copy.delete() }
+    }
+    /** One frame: before Android 9, or when no private copy can be written. */
+    private fun still(context: Context,file: MediaFile,data: ByteArray): Drawable {
+        @Suppress("DEPRECATION")
+        val movie=if(file.mime=="image/gif")Movie.decodeByteArray(data,0,data.size) else null
+        return if(movie!=null)poster(context,movie)
+        else android.graphics.drawable.BitmapDrawable(context.resources,BitmapFactory.decodeByteArray(data,0,data.size)
+            ?: throw MediaException(MediaFailure.INVALID))
     }
     private fun prune(dir: File) {
         // Retain recently sent previews ahead of disposable search thumbnails.
