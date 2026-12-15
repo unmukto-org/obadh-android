@@ -151,6 +151,10 @@ class MediaSearchActivity : ComponentActivity() {
             isIndeterminate=true;visibility=View.GONE;indeterminateTintList=ColorStateList.valueOf(fg)
         }
         body.addView(progress,LinearLayout.LayoutParams(-1,root.dp(3)))
+        // The root pads itself for the system bars and the search keyboard, so the window must
+        // never shrink for them as well. Android 15 draws every app edge to edge; before it, a
+        // shrunk window plus that padding pushed the picker up, or off screen in landscape.
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window,false)
         setContentView(root)
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
             if(state==null)WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN else WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED)

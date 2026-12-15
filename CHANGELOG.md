@@ -115,6 +115,9 @@ next one.
 - The Privacy screen links the published privacy policy; settings search finds it.
 - About › Obadh Engine credits the training data of the transliteration and
   next-word models and the safety list's sources, with their license texts.
+- The GIF and sticker picker stays directly above its search keyboard on Android 14
+  and older. Its window shrank for the keyboard while the picker also made room for
+  it, which left a gap and, in landscape, pushed the picker off screen.
 - Added Google Play listing drafts, store images, Data safety answers and the KLIPY
   production checklist in [docs/play-store](docs/play-store/README.md).
 - The emulator suite pins the three model fingerprints to the iOS values, runs the
