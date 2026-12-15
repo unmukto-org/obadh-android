@@ -9,6 +9,20 @@ import helium314.keyboard.latin.utils.prefs
 
 /** The IME owns upstream preferences. Send values, never rely on cross-process caches. */
 object NativePreferences {
+    /**
+     * Set once this process holds a full set of values. Android reads a SharedPreferences file
+     * once per process and never again, so the keyboard process's copy of obadh_prefs is current
+     * only when it is first read; after that, every change arrives in [send]'s broadcast. The
+     * keyboard service starts again in the same process whenever the user switches keyboards
+     * away and back, and reapplying that first copy then put back old themes and heights.
+     */
+    @Volatile private var applied = false
+
+    /** At keyboard start: the saved values, unless this process already holds newer ones. */
+    fun applySaved(context: Context) {
+        if (!applied) apply(context, snapshot(context))
+    }
+
     fun snapshot(context: Context): Bundle {
         val p = context.getSharedPreferences("obadh_prefs", Context.MODE_PRIVATE)
         fun flag(key: String, default: Boolean = true) = p.getBoolean(key, default)
@@ -85,6 +99,7 @@ object NativePreferences {
     }
 
     fun apply(context: Context, values: Bundle) {
+        applied = true
         org.unmukto.obadh.keyboard.NativeObadhFeatures.configure(values)
         val native = context.prefs()
         val photoChanged = values.getLong("obadh.photo_revision") != native.getLong("obadh.photo_revision", 0)

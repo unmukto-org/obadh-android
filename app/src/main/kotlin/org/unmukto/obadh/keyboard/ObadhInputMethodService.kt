@@ -5,8 +5,7 @@ import org.unmukto.obadh.voice.VoiceTyping
 /** Stable IME component identity; upstream owns Android input/editing behavior. */
 class ObadhInputMethodService : helium314.keyboard.latin.LatinIME() {
     override fun onCreate() {
-        org.unmukto.obadh.settings.NativePreferences.apply(this,
-            org.unmukto.obadh.settings.NativePreferences.snapshot(this))
+        org.unmukto.obadh.settings.NativePreferences.applySaved(this)
         helium314.keyboard.latin.utils.DeviceProtectedUtils.getSharedPreferences(this).edit()
             .putBoolean(helium314.keyboard.latin.settings.Settings.PREF_GESTURE_INPUT,
                 getSharedPreferences("swipe_download", MODE_PRIVATE).getBoolean("enabled", false)
